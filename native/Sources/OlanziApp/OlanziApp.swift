@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import OlanziCore
 
@@ -21,6 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var stopping = false
     private var menuLanguage: AppLanguage?
     private var menuLocale: String?
+    private var toggleGate = PopoverToggleGate()
+    private var shownStatus: MenuBarStatus?
+    private var modelObserver: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -37,10 +41,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             NotificationCenter.default.addObserver(self, selector: #selector(popoverWindowGeometryChanged(_:)),
                                                    name: name, object: nil)
         }
-        popover.contentViewController = NSHostingController(rootView: DriverStatusView(
+        let hosting = NSHostingController(rootView: DriverStatusView(
             model: model, settings: { [weak self] in self?.showHome() },
             quit: { [weak self] in self?.quitApp() }))
+        // 弹出前就按 SwiftUI 的实际尺寸布局，避免先以默认 346×346 显示再跳到真实大小。
+        hosting.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hosting
         model.didChange = { [weak self] in self?.updateMenu() }
+        // 权限、电量、在线状态任一变化都刷新菜单栏图标；比较后才真正改动按钮。
+        modelObserver = model.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.updateStatusItem() }
+        }
         updateMenu()
         model.start()
         let workspaceNotifications = NSWorkspace.shared.notificationCenter
@@ -86,18 +97,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             updateMainMenu()
         }
         window?.title = model.demo ? model.l("Olanzi · 演示") : "Olanzi"
-        statusItem.button?.toolTip = model.l("Olanzi · 后台设备服务")
-        statusItem.button?.setAccessibilityLabel(model.l("Olanzi 后台设备服务"))
+        updateStatusItem()
+    }
+    private func updateStatusItem() {
+        guard let model, let button = statusItem.button else { return }
+        let battery = model.online ? model.device.battery : nil
+        let status = MenuBarStatus(demo: model.demo, connected: model.device.connected, online: model.device.online,
+                                   pausedForInactivity: model.device.heartbeatPausedForInactivity,
+                                   needsPermission: model.needsPermissionSetup,
+                                   handoffFailed: model.device.controlHandoffFailed,
+                                   batteryPercent: battery?.percentage, charging: battery?.isCharging)
+        var summary = model.needsPermissionSetup ? model.l("需要授权") : model.status
+        if model.online && !model.demo { summary += " · " + model.batteryText }
+        let tip = "Olanzi · " + summary
+        if button.toolTip != tip {
+            button.toolTip = tip
+            button.setAccessibilityLabel(tip)
+        }
+        guard status != shownStatus else { return }
+        // 弹窗开着时改宽度会让箭头偏离图标；等关闭后再补上。
+        let widthChanges = (status.batteryTitle == nil) != (shownStatus?.batteryTitle == nil)
+        if popover.isShown && shownStatus != nil && widthChanges { return }
+        shownStatus = status
+        button.image = status.badge ? VibeKeyIcon.badgedImage : VibeKeyIcon.image
+        button.appearsDisabled = status.dimmed
+        button.title = status.batteryTitle ?? ""
+        button.imagePosition = status.batteryTitle == nil ? .imageOnly : .imageLeading
+        statusItem.length = status.batteryTitle == nil ? NSStatusItem.squareLength : NSStatusItem.variableLength
     }
     @objc private func togglePopover() {
         guard let button = statusItem.button else { return }
-        if popover.isShown { popover.performClose(nil) }
-        else {
-            model.refreshPermissions()
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            constrainPopoverToScreen()
-            popover.contentViewController?.view.window?.makeKey()
-        }
+        if popover.isShown { popover.performClose(nil); return }
+        guard toggleGate.shouldOpen(at: ProcessInfo.processInfo.systemUptime) else { return }
+        popover.show(relativeTo: positioningRect(for: button), of: button, preferredEdge: .minY)
+        constrainPopoverToScreen()
+        popover.contentViewController?.view.window?.makeKey()
+        // 权限复查放到弹出之后，不拖慢点击响应。
+        DispatchQueue.main.async { [weak self] in self?.model.refreshPermissions() }
+    }
+    func popoverDidClose(_ notification: Notification) {
+        toggleGate.didClose(at: ProcessInfo.processInfo.systemUptime)
+        updateStatusItem()
+    }
+    /// 预先把定位矩形向下延伸，让系统直接把弹窗放在菜单栏与刘海下方，而不是弹出后再挪。
+    private func positioningRect(for button: NSStatusBarButton) -> NSRect {
+        guard let buttonWindow = button.window else { return button.bounds }
+        let anchor = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: anchor.midX, y: anchor.midY)) })
+                ?? buttonWindow.screen else { return button.bounds }
+        let offset = MenuBarPopoverPlacement.downwardOffset(
+            anchor: anchor, screenFrame: screen.frame, visibleFrame: screen.visibleFrame,
+            safeTop: screen.safeAreaInsets.top)
+        var rect = button.bounds
+        rect.size.height += offset
+        if !button.isFlipped { rect.origin.y -= offset }
+        return rect
     }
     func popoverDidShow(_ notification: Notification) {
         constrainPopoverToScreen()

@@ -41,3 +41,87 @@ final class MenuBarPopoverPlacementTests: XCTestCase {
         XCTAssertEqual(result, frame)
     }
 }
+
+final class MenuBarPopoverOpeningTests: XCTestCase {
+    /// 实测：系统把弹窗顶边贴在图标底边 1054，菜单栏底边 1050；展示前就应让出 8 pt，避免弹出后再跳。
+    func testDownwardOffsetMatchesPostShowCorrection() {
+        let screen = NSRect(x: 0, y: 0, width: 1920, height: 1080)
+        let anchor = NSRect(x: 1319, y: 1054, width: 22, height: 22)
+        let visible = NSRect(x: 0, y: 0, width: 1920, height: 1050)
+        let offset = MenuBarPopoverPlacement.downwardOffset(anchor: anchor, screenFrame: screen,
+                                                            visibleFrame: visible, safeTop: 0)
+        XCTAssertEqual(offset, 8)
+        let shown = NSRect(x: 1157, y: anchor.minY - offset - 578, width: 406, height: 578)
+        let corrected = MenuBarPopoverPlacement.constrainedFrame(shown, anchor: anchor, screenFrame: screen,
+                                                                 visibleFrame: visible, safeTop: 0)
+        XCTAssertEqual(corrected, shown)
+    }
+
+    /// 菜单栏与刘海都不挡时，只让出固定的 4 pt 间隙。
+    func testUnobstructedAnchorOnlyKeepsGap() {
+        let screen = NSRect(x: 0, y: 0, width: 1512, height: 982)
+        XCTAssertEqual(MenuBarPopoverPlacement.downwardOffset(
+            anchor: NSRect(x: 700, y: 900, width: 24, height: 24), screenFrame: screen,
+            visibleFrame: screen, safeTop: 0), 4)
+    }
+
+    /// 弹窗为 transient：点图标时按下先关掉它，随后的动作不能立刻又打开，造成闪一下。
+    func testClickThatClosedPopoverDoesNotReopenIt() {
+        var gate = PopoverToggleGate()
+        gate.didClose(at: 10)
+        XCTAssertFalse(gate.shouldOpen(at: 10.05))
+        XCTAssertTrue(gate.shouldOpen(at: 10.5))
+        XCTAssertTrue(PopoverToggleGate().shouldOpen(at: 0))
+    }
+}
+
+final class MenuBarStatusTests: XCTestCase {
+    private func status(connected: Bool = true, online: Bool? = true, paused: Bool = false,
+                        permission: Bool = false, handoff: Bool = false,
+                        battery: Int? = 80, charging: Bool? = false) -> MenuBarStatus {
+        MenuBarStatus(demo: false, connected: connected, online: online, pausedForInactivity: paused,
+                      needsPermission: permission, handoffFailed: handoff,
+                      batteryPercent: battery, charging: charging)
+    }
+
+    func testReadyDeviceShowsPlainIcon() {
+        let ready = status()
+        XCTAssertEqual(ready.kind, .ready)
+        XCTAssertFalse(ready.dimmed)
+        XCTAssertFalse(ready.badge)
+        XCTAssertNil(ready.batteryTitle)
+    }
+
+    func testUnavailableStatesDimTheIcon() {
+        XCTAssertEqual(status(connected: false).kind, .noReceiver)
+        XCTAssertEqual(status(online: false).kind, .offline)
+        XCTAssertEqual(status(online: nil).kind, .offline)
+        XCTAssertEqual(status(paused: true).kind, .paused)
+        for value in [status(connected: false), status(online: false), status(paused: true)] {
+            XCTAssertTrue(value.dimmed)
+            XCTAssertNil(value.batteryTitle)
+        }
+    }
+
+    func testProblemsThatBreakInputShowBadge() {
+        XCTAssertEqual(status(permission: true).kind, .attention)
+        XCTAssertEqual(status(connected: false, permission: true).kind, .attention)
+        XCTAssertEqual(status(handoff: true).kind, .attention)
+        XCTAssertTrue(status(handoff: true).badge)
+        XCTAssertFalse(status(handoff: true).dimmed)
+    }
+
+    func testLowBatteryShowsPercentUnlessCharging() {
+        XCTAssertEqual(status(battery: 15).batteryTitle, "15%")
+        XCTAssertEqual(status(battery: 20).batteryTitle, "20%")
+        XCTAssertNil(status(battery: 21).batteryTitle)
+        XCTAssertNil(status(battery: 15, charging: true).batteryTitle)
+        XCTAssertNil(status(battery: nil).batteryTitle)
+    }
+
+    func testDemoIsReady() {
+        let demo = MenuBarStatus(demo: true, connected: false, online: nil, pausedForInactivity: false,
+                                 needsPermission: true, handoffFailed: false, batteryPercent: nil, charging: nil)
+        XCTAssertEqual(demo.kind, .ready)
+    }
+}

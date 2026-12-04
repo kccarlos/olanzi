@@ -21,4 +21,22 @@ enum VibeKeyIcon {
         image.accessibilityDescription = "Vibe Key"
         return image
     }()
+
+    /// 右上角加实心圆点，表示需要处理（缺权限或接管失败）；仍是模板图，跟随菜单栏明暗。
+    static let badgedImage: NSImage = {
+        let badged = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            image.draw(in: rect)
+            let dot = NSRect(x: 12.2, y: 11.8, width: 5.8, height: 5.8)
+            // 先挖出一圈透明描边，圆点才不会和机身粘在一起。
+            NSGraphicsContext.current?.compositingOperation = .clear
+            NSBezierPath(ovalIn: dot.insetBy(dx: -1.2, dy: -1.2)).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: dot).fill()
+            return true
+        }
+        badged.isTemplate = true
+        badged.accessibilityDescription = "Vibe Key"
+        return badged
+    }()
 }
