@@ -109,6 +109,8 @@ public enum DeviceProtocol {
     }
 
     public static func parseEntries(_ frame: [UInt8]) throws -> [[UInt8]] {
+        // 未配置的控件回复 [.., 0x00, 0x00]：标志与条目数都为 0，视为空配置而非错误。
+        if frame.count >= 7, frame[5] == 0, frame[6] == 0 { return [] }
         guard frame.count >= 7, frame[5] == 1 else { throw DeviceProtocolError.invalidEntries }
         let count = Int(frame[6])
         guard count <= 24, 7 + count * 2 <= frame.count else { throw DeviceProtocolError.invalidEntries }

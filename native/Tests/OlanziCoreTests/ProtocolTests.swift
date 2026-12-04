@@ -34,6 +34,8 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(try DeviceProtocol.parseEntries(frame), [[0x82, 0xE3], [2, 0x28]])
         XCTAssertThrowsError(try DeviceProtocol.parseEntries(Array(frame.dropLast())))
         XCTAssertThrowsError(try DeviceProtocol.parseEntries([0x81, 6, 0x50, 0x11, 0, 1, 25]))
+        XCTAssertEqual(try DeviceProtocol.parseEntries([0x81, 6, 0x50, 0x11, 1, 0, 0, 0]), [])
+        XCTAssertThrowsError(try DeviceProtocol.parseEntries([0x81, 6, 0x50, 0x11, 1, 0, 2, 2, 7]))
     }
 
     func testWritesRestrictedToSixControlsAndKnownSingleKeyboardEntries() throws {
