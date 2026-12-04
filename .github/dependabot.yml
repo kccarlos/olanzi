@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # 工作流里的 action 都按 SHA 固定；每月提一次升级 PR，避免再次落后到弃用版本。
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

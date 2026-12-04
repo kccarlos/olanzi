@@ -35,6 +35,10 @@ jobs:
       - name: Documentation and whitespace
         run: |
           make check-docs
+      - name: Workflow lint
+        run: |
+          brew install actionlint
+          actionlint
           git diff --check HEAD^ HEAD
       - name: Build and verify app and DMG
         env:

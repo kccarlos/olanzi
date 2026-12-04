@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in Olanzi Open does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press the top key
+        2. ...
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: In Olanzi Open, open Settings, click **Copy Diagnostics** at the bottom, and paste here. Device identifiers are already removed.
+      render: text
+    validations:
+      required: true
