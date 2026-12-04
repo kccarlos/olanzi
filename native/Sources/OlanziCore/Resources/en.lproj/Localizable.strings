@@ -487,6 +487,9 @@
 "设备不返回当前亮度，显示本次连接内已设置的值。" = "The device does not report its current brightness. This shows the value set during this connection.";
 "登录时启动" = "Launch at Login";
 "登录 Mac 后在菜单栏运行，不打开主窗口。" = "Run in the menu bar after logging in to your Mac, without opening the main window.";
+"报告问题" = "Report an Issue";
+"在 Dock 中显示" = "Show in Dock";
+"关闭后，打开主窗口时也不显示 Dock 图标，只保留菜单栏图标。" = "When off, Olanzi Open stays out of the Dock even while its main window is open; use the menu bar icon instead.";
 "需要在系统设置中允许登录项。" = "Allow the login item in System Settings.";
 "打开登录项设置…" = "Open Login Items Settings…";
 "无法更新登录项：%@" = "Could not update the login item: %@";

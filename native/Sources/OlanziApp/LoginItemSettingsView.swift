@@ -61,6 +61,15 @@ struct LoginItemSettingsView: View {
                 Text(model.lf("无法更新登录项：%@", error))
                     .font(.callout).foregroundStyle(.red).textSelection(.enabled)
             }
+            Divider().padding(.vertical, 4)
+            HStack {
+                Text(model.l("在 Dock 中显示")).font(.headline)
+                Spacer()
+                Toggle(model.l("在 Dock 中显示"), isOn: $model.showsDockIcon)
+                    .labelsHidden().toggleStyle(.switch)
+            }
+            Text(model.l("关闭后，打开主窗口时也不显示 Dock 图标，只保留菜单栏图标。"))
+                .font(.callout).foregroundStyle(.secondary)
         }
         .padding(18).background(Palette.surface, in: RoundedRectangle(cornerRadius: 10))
         .onAppear { settings.refresh() }

@@ -94,6 +94,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     }
     private func updateMenu() {
         guard let model else { return }
+        // 设置里切换 Dock 图标时立即生效。
+        applyActivationPolicy()
         if menuLanguage != model.language || menuLocale != model.localizer.locale.identifier {
             menuLanguage = model.language
             menuLocale = model.localizer.locale.identifier
@@ -208,16 +210,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             created.center()
             window = created
         }
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        applyActivationPolicy()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+    /// 按设置与窗口可见性切换 Dock 图标；切换后若窗口仍在，重新激活让它留在最前。
+    private func applyActivationPolicy() {
+        let visible = window?.isVisible == true
+        let policy = DockIconPolicy.activationPolicy(showsDockIcon: model.showsDockIcon, windowVisible: visible)
+        guard NSApp.activationPolicy() != policy else { return }
+        NSApp.setActivationPolicy(policy)
+        if visible {
+            NSApp.activate(ignoringOtherApps: true)
+            window?.makeKeyAndOrderFront(nil)
+        }
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard !stopping else { return true }
         // 红色关闭按钮与 Cmd-W 只隐藏窗口，保留草稿、菜单栏和独立设备线程。
         // 隐藏 Dock 图标，重新打开窗口时由 showWindow 恢复。
         sender.orderOut(nil)
-        NSApp.setActivationPolicy(.accessory)
+        applyActivationPolicy()
         return false
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

@@ -97,6 +97,14 @@ final class AppModel: ObservableObject {
             didChange?()
         }
     }
+    /// 主窗口打开时是否在 Dock 显示图标；关闭后只保留菜单栏图标。
+    @Published var showsDockIcon: Bool {
+        didSet {
+            guard showsDockIcon != oldValue else { return }
+            if !demo { defaults.set(showsDockIcon, forKey: "nativeShowsDockIcon") }
+            didChange?()
+        }
+    }
     // 保留消息来源，切换语言时重新渲染，避免草稿或诊断被清空。
     private struct Message {
         let id = UUID()
@@ -144,6 +152,7 @@ final class AppModel: ObservableObject {
         self.defaults = defaults
         let idleMinutes = demo ? 0 : defaults.integer(forKey: "nativeHeartbeatIdleMinutes")
         self.heartbeatIdleMinutes = Self.heartbeatIdleMinutesOptions.contains(idleMinutes) ? idleMinutes : 0
+        self.showsDockIcon = demo ? true : (defaults.object(forKey: "nativeShowsDockIcon") as? Bool ?? true)
         self.language = language ?? defaults.string(forKey: "nativeAppLanguage").flatMap(AppLanguage.init(rawValue:)) ?? .system
         self.permissionPollInterval = permissionPollInterval
         self.readPermissions = readPermissions

@@ -1,5 +1,12 @@
 import AppKit
 
+/// Dock 图标只在“设置允许且主窗口可见”时出现，其余时间 app 只留在菜单栏。
+enum DockIconPolicy {
+    static func activationPolicy(showsDockIcon: Bool, windowVisible: Bool) -> NSApplication.ActivationPolicy {
+        showsDockIcon && windowVisible ? .regular : .accessory
+    }
+}
+
 /// 使用全局屏幕坐标，让整个弹窗（含箭头）位于菜单栏和刘海下方。
 enum MenuBarPopoverPlacement {
     private static let gap: CGFloat = 4
