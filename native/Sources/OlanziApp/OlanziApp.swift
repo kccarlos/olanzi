@@ -65,7 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if !CommandLine.arguments.contains("--background") && !launchedAtLogin { showWindow() }
     }
     func applicationDidBecomeActive(_ notification: Notification) {
-        model?.refreshPermissions()
+        // 点菜单栏图标也会激活 app；此时强制复查会让弹窗按钮闪一下"忙碌"。
+        // 只有主窗口可见（如从系统设置授权回来）才强制复查，其余只读本机授权，变化时照样会复查。
+        if window?.isVisible == true { model?.refreshPermissions() } else { model?.pollPermissionsNow() }
         updateMenu()
     }
     private func updateMainMenu() {
@@ -132,8 +134,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         popover.show(relativeTo: positioningRect(for: button), of: button, preferredEdge: .minY)
         constrainPopoverToScreen()
         popover.contentViewController?.view.window?.makeKey()
-        // 权限复查放到弹出之后，不拖慢点击响应。
-        DispatchQueue.main.async { [weak self] in self?.model.refreshPermissions() }
+        // 弹出之后再读授权，不拖慢点击；不强制复查设备端，否则"忙碌"会让按钮闪一下。
+        // 强制复查仍在 applicationDidBecomeActive（从系统设置授权回来）时进行。
+        DispatchQueue.main.async { [weak self] in self?.model.pollPermissionsNow() }
     }
     func popoverDidClose(_ notification: Notification) {
         toggleGate.didClose(at: ProcessInfo.processInfo.systemUptime)

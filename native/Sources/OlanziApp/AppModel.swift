@@ -275,6 +275,8 @@ final class AppModel: ObservableObject {
     func resumeAfterSystemWake() { service.resumeAfterSystemWake() }
     func refresh() { service.refresh() }
     func refreshPermissions() { pollPermissions(forceRuntimeRefresh: true) }
+    /// 只读本机授权；有变化才投设备任务。打开弹窗用它，避免每次都闪一下"忙碌"。
+    func pollPermissionsNow() { pollPermissions() }
     func revealApplication() { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
     var permissionButtonTitle: String {
         guard let permission = permissionStatus.missingPermissions.first else { return l("检查权限") }
