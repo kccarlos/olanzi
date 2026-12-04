@@ -131,8 +131,8 @@ brew install --cask kccarlos/tap/olanzi-open
 5. Quit Ulanzi Studio or other tools using the device, plug in the receiver,
    and turn on Vibe Key. Choose your actions and click **Save to This Mac**.
 
-CI artifacts are retained for seven days and are ad-hoc signed, without Apple
-notarization. If a build has expired or you need another architecture, build
+Release downloads are signed and notarized. CI artifacts from pull requests are
+retained for seven days and are ad-hoc signed, without Apple notarization. If a build has expired or you need another architecture, build
 locally using the commands below. See the [native app guide](docs/09-native-macos.md)
 for installation, permissions, and signing.
 
@@ -149,6 +149,55 @@ Olanzi currently supports **AU05 key and knob actions and lighting controls**. F
 supported in the app. Some advanced gesture and layer combinations still
 need physical-device verification; see the [input runtime guide](docs/10-input-runtime.md)
 for behavior and validation limits.
+
+### Update
+
+Olanzi Open checks for a new release once a day. When one is available, click
+**Update Now** in the menu bar panel: the app quits, upgrades itself with Homebrew,
+and reopens. You can also run:
+
+```bash
+brew upgrade --cask olanzi-open
+```
+
+Copies installed from the DMG show a **Download** link instead. See the
+[changelog](CHANGELOG.md) for what changed in each version.
+
+### Privacy
+
+Olanzi Open has no accounts, analytics, or telemetry. Key mappings, profiles, and the
+daily usage summary stay in `~/Library/Application Support/Olanzi/`; typed content is
+never recorded. Its only network request is the optional daily update check to
+`api.github.com` (turn off **Settings → Check for Updates Automatically**), which sends
+nothing about your Mac. **Copy Diagnostics** only puts text on your clipboard; nothing
+is uploaded unless you paste it somewhere.
+
+### Uninstall
+
+```bash
+brew uninstall --cask olanzi-open
+```
+
+To also delete your mappings, profiles, preferences, and logs, add `--zap`. Without
+Homebrew, delete these yourself:
+
+| Path | Contents |
+| --- | --- |
+| `/Applications/Olanzi Open.app` | The app |
+| `~/Library/Application Support/Olanzi/` | Key mappings, usage summary |
+| `~/Library/Preferences/com.github.kccarlos.olanzi-open.plist` | Settings and profiles |
+| `~/Library/Logs/Olanzi Open/` | Update logs |
+
+Remove Olanzi Open from **Input Monitoring** and **Accessibility** in System Settings as well.
+
+### Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| Keys do nothing, the menu bar icon has a dot | Grant **Input Monitoring** and **Accessibility**, then reopen the app. After an update that changes the signature, remove the old entry with **−** and grant again. |
+| "No receiver" or the device stays offline | Quit Ulanzi Studio and other tools using the device, replug the receiver, and switch the Vibe Key on. |
+| A second copy opens the first one instead | Only one copy runs at a time; quit the other copy (for example a local build) first. |
+| Anything else | Click **Report an Issue** and paste **Copy Diagnostics** into it. |
 
 ## Development
 

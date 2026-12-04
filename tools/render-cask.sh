@@ -29,6 +29,7 @@ cask "olanzi-open" do
 
   zap trash: [
     "~/Library/Application Support/Olanzi",
+    "~/Library/Logs/Olanzi Open",
     "~/Library/Preferences/com.github.kccarlos.olanzi-open.plist",
   ]
 end

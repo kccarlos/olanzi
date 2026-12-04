@@ -113,7 +113,7 @@ brew install --cask kccarlos/tap/olanzi-open
 5. 退出 Ulanzi Studio 等占用设备的工具，插入接收器并开启 Vibe Key。
    选择动作，点击 **保存到本机**。
 
-CI 构建产物保留七天，使用临时签名，未经 Apple 公证。
+Releases 下载的版本已签名并公证。拉取请求的 CI 构建产物保留七天，使用临时签名，未经 Apple 公证。
 如果产物已过期或需要其他架构，可以按下方命令在本机构建。
 安装、权限与签名说明见 [原生应用指南](docs/09-native-macos.zh.md)。
 
@@ -129,6 +129,53 @@ CI 构建产物保留七天，使用临时签名，未经 Apple 公证。
 目前支持 **AU05 的按键与旋钮动作及灯效控制**。应用暂不支持固件更新、多媒体输出或其他 Ulanzi 设备。
 部分进阶手势与多层组合仍待真实设备验证；具体行为和验证边界见
 [输入运行时指南](docs/10-input-runtime.zh.md)。
+
+### 更新
+
+Olanzi Open 每天检查一次新版本。有新版本时，在菜单栏面板点击 **立即更新**：
+App 会退出、通过 Homebrew 升级并重新打开。也可以运行：
+
+```bash
+brew upgrade --cask olanzi-open
+```
+
+通过 DMG 安装的副本会改为显示 **下载** 链接。每个版本的变更见
+[更新日志](CHANGELOG.md)（英文）。
+
+### 隐私
+
+Olanzi Open 没有账号、统计或遥测。键位、配置和每日使用汇总保存在
+`~/Library/Application Support/Olanzi/`，从不记录输入内容。唯一的网络请求是可关闭的
+每日更新检查，访问 `api.github.com`（关闭 **设置 → 自动检查更新** 即可停用），
+不发送任何本机信息。**复制诊断信息** 只把文本放到剪贴板，除非你自己粘贴出去，
+否则不会上传任何内容。
+
+### 卸载
+
+```bash
+brew uninstall --cask olanzi-open
+```
+
+加上 `--zap` 会同时删除键位、配置、偏好设置和日志。没有用 Homebrew 时，
+请手动删除以下内容：
+
+| 路径 | 内容 |
+| --- | --- |
+| `/Applications/Olanzi Open.app` | App 本体 |
+| `~/Library/Application Support/Olanzi/` | 键位配置、使用汇总 |
+| `~/Library/Preferences/com.github.kccarlos.olanzi-open.plist` | 设置与配置列表 |
+| `~/Library/Logs/Olanzi Open/` | 更新日志 |
+
+同时在系统设置的 **输入监控** 和 **辅助功能** 中移除 Olanzi Open。
+
+### 常见问题
+
+| 现象 | 处理方法 |
+| --- | --- |
+| 按键没反应，菜单栏图标带圆点 | 授予 **输入监控** 和 **辅助功能** 权限后重新打开 App。若更新后签名变化，先用 **−** 删除旧条目再重新授权。 |
+| 显示"未找到接收器"或设备一直离线 | 退出 Ulanzi Studio 等占用设备的工具，重新插拔接收器并打开 Vibe Key。 |
+| 再打开一份时只会切到已打开的那份 | 同一时间只运行一份；先退出另一份（例如本地构建版）。 |
+| 其他问题 | 点击 **报告问题**，把 **复制诊断信息** 的内容粘贴进去。 |
 
 ## 开发
 
