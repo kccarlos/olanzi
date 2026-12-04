@@ -131,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         guard let button = statusItem.button else { return }
         if popover.isShown { popover.performClose(nil); return }
         guard toggleGate.shouldOpen(at: ProcessInfo.processInfo.systemUptime) else { return }
+        PopoverSizing.fitContent(popover)
         popover.show(relativeTo: positioningRect(for: button), of: button, preferredEdge: .minY)
         constrainPopoverToScreen()
         popover.contentViewController?.view.window?.makeKey()

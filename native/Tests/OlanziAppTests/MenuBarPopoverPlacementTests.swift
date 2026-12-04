@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import OlanziApp
 
 final class MenuBarPopoverPlacementTests: XCTestCase {
@@ -123,5 +124,18 @@ final class MenuBarStatusTests: XCTestCase {
         let demo = MenuBarStatus(demo: true, connected: false, online: nil, pausedForInactivity: false,
                                  needsPermission: true, handoffFailed: false, batteryPercent: nil, charging: nil)
         XCTAssertEqual(demo.kind, .ready)
+    }
+}
+
+@MainActor
+final class PopoverSizingTests: XCTestCase {
+    /// 实测：首次弹出时 SwiftUI 尚未上报尺寸，NSPopover 先用默认 346×346 显示再跳到真实大小。
+    func testFitContentSizesPopoverBeforeFirstShow() {
+        let popover = NSPopover()
+        let hosting = NSHostingController(rootView: Color.red.frame(width: 380, height: 512))
+        hosting.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hosting
+        PopoverSizing.fitContent(popover)
+        XCTAssertEqual(popover.contentSize, NSSize(width: 380, height: 512))
     }
 }

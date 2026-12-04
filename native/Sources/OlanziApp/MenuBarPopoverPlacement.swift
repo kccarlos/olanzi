@@ -34,3 +34,16 @@ struct PopoverToggleGate {
     mutating func didClose(at time: TimeInterval) { lastClose = time }
     func shouldOpen(at time: TimeInterval) -> Bool { time - lastClose > 0.25 }
 }
+
+/// 弹出前按 SwiftUI 内容的实际尺寸设置弹窗大小。
+@MainActor
+enum PopoverSizing {
+    static func fitContent(_ popover: NSPopover) {
+        guard let view = popover.contentViewController?.view else { return }
+        // 冷启动或隐藏期间内容变化后，preferredContentSize 可能还没更新；主动量一次。
+        view.layoutSubtreeIfNeeded()
+        let size = view.fittingSize
+        guard size.width > 0, size.height > 0, popover.contentSize != size else { return }
+        popover.contentSize = size
+    }
+}
