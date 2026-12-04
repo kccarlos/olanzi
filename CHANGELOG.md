@@ -3,6 +3,14 @@
 All notable changes to Olanzi Open. Each release's GitHub notes are taken from its
 section here, so every tag needs a matching `## [x.y.z]` heading before it is pushed.
 
+## [0.1.4] - 2026-12-04
+
+### Fixed
+- Opening a second copy now actually brings the running Olanzi Open window to the front,
+  instead of leaving it behind other apps.
+- Showing the main window from the menu bar or the Dock reliably brings it to the front on
+  macOS 14 and later.
+
 ## [0.1.3] - 2026-12-04
 
 ### Added
