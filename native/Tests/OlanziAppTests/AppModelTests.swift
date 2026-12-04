@@ -5,6 +5,30 @@ import OlanziCore
 /// 只注入快照与隔离的 UserDefaults，永不 start、访问真实设备、写实际配置或展示窗口。
 @MainActor
 final class AppModelTests: XCTestCase {
+    /// 心跳时间戳每秒变化但界面不用；只有它变化时不能触发 SwiftUI 重算（后台空闲耗电）。
+    func testHeartbeatOnlySnapshotDoesNotRepublishModel() throws {
+        let suite = "olanzi-heartbeat-tests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = AppModel(demo: false, defaults: defaults, readPermissions: { FnStatus() })
+        var state = snapshot(initialKeymap())
+        state.connected = true
+        state.online = true
+        state.heartbeatEnabled = true
+        state.lastHeartbeat = Date(timeIntervalSince1970: 1)
+        model.receive(state)
+        var changes = 0
+        let observer = model.objectWillChange.sink { changes += 1 }
+        defer { observer.cancel() }
+        state.lastHeartbeat = Date(timeIntervalSince1970: 2)
+        model.receive(state)
+        XCTAssertEqual(changes, 0)
+        state.online = false
+        model.receive(state)
+        XCTAssertGreaterThan(changes, 0)
+        XCTAssertEqual(model.device.lastHeartbeat, Date(timeIntervalSince1970: 2))
+    }
+
     func testLanguagePreferenceDefaultsToSystemPersistsAndDoesNotChangeDraftOrDevice() async throws {
         let suite = "olanzi-language-tests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

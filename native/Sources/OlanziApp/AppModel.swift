@@ -726,6 +726,10 @@ final class AppModel: ObservableObject {
         service.applyHostKeymap(configuration, requestID: requestID)
     }
     func receive(_ snapshot: DeviceSnapshot) {
+        // 只有心跳时间变化时界面无需更新；否则后台空闲也会每秒重算整棵 SwiftUI 视图树。
+        var ignoringHeartbeat = snapshot
+        ignoringHeartbeat.lastHeartbeat = device.lastHeartbeat
+        if ignoringHeartbeat == device { return }
         let wasOnline = online
         device = snapshot
         if page == 2 && !wasOnline && online && lightingDraft == nil { lightingReadPending = true }

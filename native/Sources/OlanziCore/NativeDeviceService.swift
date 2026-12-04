@@ -20,6 +20,8 @@ public final class NativeDeviceService: @unchecked Sendable {
     // 以下两个字段由 condition 保护，通知到来时立即阻止忙碌查询里的输入回调。
     private var inputSuspended = false
     private var sleepGeneration: UInt64 = 0
+    private var workerLoop: CFRunLoop?
+    private var workerWakeSource: CFRunLoopSource?
     private let demo: Bool
     private let onChange: @Sendable (DeviceSnapshot) -> Void
     private let transportFactory: () -> DeviceTransport
@@ -117,7 +119,7 @@ public final class NativeDeviceService: @unchecked Sendable {
             inputSuspended = true
             jobs.append(.stop(Date(), completion))
         }
-        condition.signal()
+        wakeWorker()
         condition.unlock()
     }
 
@@ -128,7 +130,7 @@ public final class NativeDeviceService: @unchecked Sendable {
         inputSuspended = true
         sleepGeneration &+= 1
         jobs.append(.suspendForSleep(Date()))
-        condition.signal()
+        wakeWorker()
     }
 
     public func resumeAfterSystemWake() {
@@ -137,7 +139,7 @@ public final class NativeDeviceService: @unchecked Sendable {
         guard !stopping, !finished else { return }
         // 此处不能解禁；先让 worker 消化之前的 sleep 并取消旧手势。
         jobs.append(.resumeAfterWake(sleepGeneration))
-        condition.signal()
+        wakeWorker()
     }
 
     public func setHeartbeatIdleTimeout(_ timeout: TimeInterval?) { enqueue(.heartbeatIdleTimeout(timeout)) }
@@ -157,13 +159,28 @@ public final class NativeDeviceService: @unchecked Sendable {
     public func requestFnPermissions() { enqueue(.permissions) }
     public func checkFnPermissions() { enqueue(.checkPermissions) }
 
+    /// 调用方须持有 condition。信号源保证"先入队、后进入等待"也不会丢唤醒。
+    private func wakeWorker() {
+        guard let workerLoop, let workerWakeSource else { return }
+        CFRunLoopSourceSignal(workerWakeSource)
+        CFRunLoopWakeUp(workerLoop)
+    }
+
     private func enqueue(_ job: Job) {
         condition.lock()
-        if !stopping && !finished { jobs.append(job); condition.signal() }
+        if !stopping && !finished { jobs.append(job); wakeWorker() }
         condition.unlock()
     }
 
     private func run() {
+        var context = CFRunLoopSourceContext()
+        context.perform = { _ in }
+        let source = CFRunLoopSourceCreate(kCFAllocatorDefault, 0, &context)
+        CFRunLoopAddSource(CFRunLoopGetCurrent(), source, CFRunLoopMode.defaultMode)
+        condition.lock()
+        workerLoop = CFRunLoopGetCurrent()
+        workerWakeSource = source
+        condition.unlock()
         transport = transportFactory()
         wakeMonitor = wakeMonitorFactory()
         wakeMonitor?.onActivity = { [weak self] held in self?.receiveWakeActivity(held: held) }
@@ -196,8 +213,11 @@ public final class NativeDeviceService: @unchecked Sendable {
             }
             tick()
             condition.lock()
-            if jobs.isEmpty { _ = condition.wait(until: Date(timeIntervalSinceNow: 0.05)) }
+            let idle = jobs.isEmpty
             condition.unlock()
+            // 空闲时转 run loop 而不是睡在条件变量上：HID 回调与新任务都能立即唤醒，
+            // 50 ms 上限仅用于推进手势、心跳与查询计时。
+            if idle { CFRunLoopRunInMode(CFRunLoopMode.defaultMode, 0.05, true) }
         }
     }
 
