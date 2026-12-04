@@ -258,6 +258,13 @@ python3 vibekey.py --set-key 0=0x01 --set-key 1=0x28 --set-key 2=0x29 \
 
 ---
 
+## 6.5 发布
+
+- 发布 = 推 `vX.Y.Z` 标签（`-rc.N` 为预发布，不更新 Homebrew tap）。
+- **打标签前必须在 `CHANGELOG.md` 写好 `## [X.Y.Z]` 一节**，并把 `native/Resources/Info.plist` 版本改为同号；
+  流水线用 `tools/release_notes.py` 取这一节作为 GitHub Release 正文，缺失会在签名前失败。
+- CHANGELOG 用英文、面向用户（新增 / 改进 / 修复），不写内部实现细节。
+
 ## 7. 证据标准
 
 写文档时沿用第一期的标注约定：

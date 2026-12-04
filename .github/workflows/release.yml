@@ -49,6 +49,14 @@ jobs:
           echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
           if [[ -n "${BASH_REMATCH[2]}" ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
 
+      # 发布说明来自 CHANGELOG.md 对应版本一节；缺失则在签名前失败，不发空白说明。
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 tools/release_notes.py "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
       - name: Toolchain
         run: swift --version
 
@@ -199,7 +207,7 @@ jobs:
           DMG: ${{ steps.dmg.outputs.dmg }}
         run: |
           set -euo pipefail
-          set -- --verify-tag --title "Olanzi Open $VERSION" --generate-notes
+          set -- --verify-tag --title "Olanzi Open $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
           if [[ "$PRERELEASE" == true ]]; then set -- "$@" --prerelease; fi
           gh release create "$TAG" -R "$GITHUB_REPOSITORY" "$@" "$DMG" "$DMG.sha256"
 
