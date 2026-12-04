@@ -139,3 +139,23 @@ final class PopoverSizingTests: XCTestCase {
         XCTAssertEqual(popover.contentSize, NSSize(width: 380, height: 512))
     }
 }
+
+final class StatusItemClosePolicyTests: XCTestCase {
+    /// 实测：长按松手打开弹窗后 15–35 ms 会补发一次落在图标上的按下，transient 弹窗随即关闭。
+    func testEchoMouseDownRightAfterShowDoesNotDismiss() {
+        XCTAssertFalse(StatusItemClosePolicy.shouldClose(eventType: .leftMouseDown, onStatusItem: true, sinceShown: 0.034))
+        XCTAssertFalse(StatusItemClosePolicy.shouldClose(eventType: .leftMouseDown, onStatusItem: true, sinceShown: 0.015))
+    }
+
+    /// 实测：用户再点图标关闭发生在弹出数百毫秒之后，必须照常关闭。
+    func testLaterClickOnStatusItemStillDismisses() {
+        XCTAssertTrue(StatusItemClosePolicy.shouldClose(eventType: .leftMouseDown, onStatusItem: true, sinceShown: 0.6))
+    }
+
+    func testOtherCloseRequestsStillDismiss() {
+        XCTAssertTrue(StatusItemClosePolicy.shouldClose(eventType: .leftMouseUp, onStatusItem: true, sinceShown: 0.01))
+        XCTAssertTrue(StatusItemClosePolicy.shouldClose(eventType: .leftMouseDown, onStatusItem: false, sinceShown: 0.01))
+        XCTAssertTrue(StatusItemClosePolicy.shouldClose(eventType: .keyDown, onStatusItem: false, sinceShown: 0.01))
+        XCTAssertTrue(StatusItemClosePolicy.shouldClose(eventType: nil, onStatusItem: false, sinceShown: 0.01))
+    }
+}

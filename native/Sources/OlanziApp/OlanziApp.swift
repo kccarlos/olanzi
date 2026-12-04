@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var menuLanguage: AppLanguage?
     private var menuLocale: String?
     private var toggleGate = PopoverToggleGate()
+    private var popoverShownAt: TimeInterval = -.infinity
     private var shownStatus: MenuBarStatus?
     private var modelObserver: AnyCancellable?
 
@@ -157,7 +158,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if !button.isFlipped { rect.origin.y -= offset }
         return rect
     }
+    func popoverShouldClose(_ popover: NSPopover) -> Bool {
+        let event = NSApp.currentEvent
+        let onStatusItem = event?.window != nil && event?.window === statusItem.button?.window
+        return StatusItemClosePolicy.shouldClose(eventType: event?.type, onStatusItem: onStatusItem,
+                                                 sinceShown: ProcessInfo.processInfo.systemUptime - popoverShownAt)
+    }
     func popoverDidShow(_ notification: Notification) {
+        popoverShownAt = ProcessInfo.processInfo.systemUptime
         constrainPopoverToScreen()
     }
     @objc private func popoverWindowGeometryChanged(_ notification: Notification) {

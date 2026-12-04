@@ -47,3 +47,15 @@ enum PopoverSizing {
         popover.contentSize = size
     }
 }
+
+/// transient 弹窗把落在菜单栏图标上的按下也当成"点到外面"而关闭。
+/// 实测触控板长按松手后 15–35 ms 会补发一次这样的按下，弹窗刚出现就消失；
+/// 只拦这段回声，之后在图标上的按下仍按 transient 正常关闭（随后的松开由 PopoverToggleGate 挡住重开）。
+enum StatusItemClosePolicy {
+    static let echoWindow: TimeInterval = 0.3
+
+    static func shouldClose(eventType: NSEvent.EventType?, onStatusItem: Bool, sinceShown: TimeInterval) -> Bool {
+        guard onStatusItem, let eventType, sinceShown < echoWindow else { return true }
+        return ![.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(eventType)
+    }
+}
