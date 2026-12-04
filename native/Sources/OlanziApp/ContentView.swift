@@ -52,6 +52,13 @@ struct ContentView: View {
             HStack(spacing: 14) {
                 Text("Olanzi Open \(AppLinks.appVersion)").foregroundStyle(.secondary)
                 Spacer()
+                if let update = model.availableUpdate {
+                    UpdateNotice(model: model, update: update)
+                }
+                Button(model.l("复制诊断信息")) {
+                    Diagnostics.copy(device: model.device)
+                    model.notice = "诊断信息已复制，可粘贴到 issue 中。"
+                }
                 Link(model.l("报告问题"), destination: AppLinks.reportIssueURL())
                 Link("GitHub", destination: AppLinks.repository)
             }.font(.callout)
@@ -190,7 +197,7 @@ struct ContentView: View {
         HStack(spacing: 24) {
             HStack(spacing: 9) {
                 Image(systemName: "slider.horizontal.3").font(.title2).foregroundStyle(Palette.accent)
-                Text("OLANZI").font(.system(size: 17, weight: .bold, design: .rounded)).tracking(3)
+                Text("Olanzi Open").font(.system(size: 17, weight: .bold, design: .rounded))
             }
             Spacer()
             ForEach(Array([(0, "keyboard", "键位"), (2, "lightbulb", "灯效"), (1, "gearshape", "设置")].enumerated()), id: \.offset) { _, item in

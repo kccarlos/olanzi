@@ -22,6 +22,9 @@ enum AppLinks {
             **Steps to reproduce**
 
 
+            **Diagnostics** (Settings → Copy Diagnostics, then paste here)
+
+
             ---
             Olanzi Open \(appVersion) (\(build)) · \(system)
             """)]

@@ -60,6 +60,9 @@ struct DriverStatusView: View {
                             }.disabled(model.device.busy)
                         }
                     }.font(.caption)
+                    if let update = model.availableUpdate {
+                        UpdateNotice(model: model, update: update).font(.caption)
+                    }
                     if model.needsPermissionSetup {
                         Button(action: settings) { Label(model.l("需要授予输入权限"), systemImage: "exclamationmark.shield") }
                             .font(.caption).foregroundStyle(.orange)

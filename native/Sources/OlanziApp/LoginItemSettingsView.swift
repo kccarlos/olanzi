@@ -70,6 +70,24 @@ struct LoginItemSettingsView: View {
             }
             Text(model.l("关闭后，打开主窗口时也不显示 Dock 图标，只保留菜单栏图标。"))
                 .font(.callout).foregroundStyle(.secondary)
+            Divider().padding(.vertical, 4)
+            HStack {
+                Text(model.l("低电量提醒")).font(.headline)
+                Spacer()
+                Toggle(model.l("低电量提醒"), isOn: $model.lowBatteryAlerts)
+                    .labelsHidden().toggleStyle(.switch).disabled(model.demo)
+            }
+            Text(model.l("设备电量降到 20% 和 10% 时各发一次系统通知；充电后重新计算。"))
+                .font(.callout).foregroundStyle(.secondary)
+            Divider().padding(.vertical, 4)
+            HStack {
+                Text(model.l("自动检查更新")).font(.headline)
+                Spacer()
+                Toggle(model.l("自动检查更新"), isOn: $model.checksForUpdates)
+                    .labelsHidden().toggleStyle(.switch).disabled(model.demo)
+            }
+            Text(model.l("每天向 GitHub 查询一次最新正式版，有新版本时在菜单栏弹窗提示；不上传任何本机信息。"))
+                .font(.callout).foregroundStyle(.secondary)
         }
         .padding(18).background(Palette.surface, in: RoundedRectangle(cornerRadius: 10))
         .onAppear { settings.refresh() }

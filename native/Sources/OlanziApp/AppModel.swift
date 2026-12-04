@@ -105,6 +105,27 @@ final class AppModel: ObservableObject {
             didChange?()
         }
     }
+    /// 每天查一次 GitHub 最新正式版；关闭后不联网，也清掉已有提示。
+    @Published var checksForUpdates: Bool {
+        didSet {
+            guard checksForUpdates != oldValue else { return }
+            if !demo { defaults.set(checksForUpdates, forKey: "nativeChecksForUpdates") }
+            if checksForUpdates { Task { await checkForUpdates() } } else { availableUpdate = nil }
+        }
+    }
+    @Published private(set) var availableUpdate: AppUpdate?
+    /// 设备电量降到 20% / 10% 时发系统通知。
+    @Published var lowBatteryAlerts: Bool {
+        didSet {
+            guard lowBatteryAlerts != oldValue else { return }
+            if !demo { defaults.set(lowBatteryAlerts, forKey: "nativeLowBatteryAlerts") }
+        }
+    }
+    private var batteryAlertPolicy = BatteryAlertPolicy()
+    private let notifyLowBattery: ((Int) -> Void)?
+    private let currentVersion: String
+    private let fetchLatestRelease: @Sendable () async throws -> Data
+    private var updateTimer: Timer?
     // 保留消息来源，切换语言时重新渲染，避免草稿或诊断被清空。
     private struct Message {
         let id = UUID()
@@ -147,9 +168,17 @@ final class AppModel: ObservableObject {
 
     init(demo: Bool, language: AppLanguage? = nil, defaults: UserDefaults = .standard,
          permissionPollInterval: TimeInterval = 1,
-         readPermissions: @escaping () -> FnStatus = { InputPermission.currentStatus() }) {
+         readPermissions: @escaping () -> FnStatus = { InputPermission.currentStatus() },
+         currentVersion: String = AppLinks.appVersion,
+         fetchLatestRelease: @escaping @Sendable () async throws -> Data = UpdateCheck.fetchLatest,
+         notifyLowBattery: ((Int) -> Void)? = nil) {
         self.demo = demo
         self.defaults = defaults
+        self.currentVersion = currentVersion
+        self.fetchLatestRelease = fetchLatestRelease
+        self.checksForUpdates = demo ? false : (defaults.object(forKey: "nativeChecksForUpdates") as? Bool ?? true)
+        self.lowBatteryAlerts = demo ? false : (defaults.object(forKey: "nativeLowBatteryAlerts") as? Bool ?? true)
+        self.notifyLowBattery = notifyLowBattery
         let idleMinutes = demo ? 0 : defaults.integer(forKey: "nativeHeartbeatIdleMinutes")
         self.heartbeatIdleMinutes = Self.heartbeatIdleMinutesOptions.contains(idleMinutes) ? idleMinutes : 0
         self.showsDockIcon = demo ? true : (defaults.object(forKey: "nativeShowsDockIcon") as? Bool ?? true)
@@ -181,7 +210,29 @@ final class AppModel: ObservableObject {
             }
         }
     }
-    deinit { permissionTimer?.invalidate() }
+    deinit { permissionTimer?.invalidate(); updateTimer?.invalidate() }
+    /// 真实运行时的低电量通知；测试注入自己的闭包，不触碰系统通知中心。
+    func postLowBatteryNotification(_ threshold: Int) {
+        LowBatteryNotifier.post(threshold: threshold, title: l("Vibe Key 电量低"),
+                                body: lf("电量已降到 %d%% 以下，请及时充电。", threshold))
+    }
+    func checkForUpdates() async {
+        guard !demo, checksForUpdates else { return }
+        guard let data = try? await fetchLatestRelease(), let latest = UpdateCheck.parse(data) else { return }
+        // 等待期间用户可能已关闭检查。
+        guard checksForUpdates else { return }
+        availableUpdate = AppVersion.isNewer(latest.version, than: currentVersion) ? latest : nil
+    }
+    private func startUpdateChecks() {
+        guard !demo, updateTimer == nil else { return }
+        Task { await checkForUpdates() }
+        let timer = Timer(timeInterval: UpdateCheck.interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.checkForUpdates() }
+        }
+        timer.tolerance = 600
+        updateTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
     var localizer: AppLocalizer { AppLocalizer(language: language) }
     func l(_ source: String) -> String { localizer.text(source) }
     func lf(_ source: String, _ arguments: CVarArg...) -> String { localizer.format(source, arguments: arguments) }
@@ -243,7 +294,7 @@ final class AppModel: ObservableObject {
         }
         return detail
     }
-    func start() { startPermissionMonitoring(); service.start() }
+    func start() { startPermissionMonitoring(); startUpdateChecks(); service.start() }
     func stop(completion: @escaping @Sendable () -> Void) {
         stopPermissionMonitoring()
         service.stop(completion: completion)
@@ -743,6 +794,11 @@ final class AppModel: ObservableObject {
         if ignoringHeartbeat == device { return }
         let wasOnline = online
         device = snapshot
+        if !demo, snapshot.online == true, let battery = snapshot.battery,
+           let threshold = batteryAlertPolicy.evaluate(percent: battery.percentage, charging: battery.isCharging),
+           lowBatteryAlerts {
+            if let notifyLowBattery { notifyLowBattery(threshold) } else { postLowBatteryNotification(threshold) }
+        }
         if page == 2 && !wasOnline && online && lightingDraft == nil { lightingReadPending = true }
         if lightingReading {
             if snapshot.busy { lightingReadBecameBusy = true }
