@@ -3,6 +3,21 @@
 All notable changes to Olanzi Open. Each release's GitHub notes are taken from its
 section here, so every tag needs a matching `## [x.y.z]` heading before it is pushed.
 
+## [0.1.3] - 2026-12-04
+
+### Added
+- **Only one copy runs at a time.** Opening a second copy (for example a local build while
+  the Homebrew one runs) brings the running one forward instead, so two copies never fight
+  over the receiver or permissions.
+- **Crash summaries in diagnostics.** If the app crashed earlier, Copy Diagnostics now
+  includes a one-line summary of up to five recent crashes (no stack traces).
+- Issue templates for bug reports and feature requests, and a security policy with private
+  vulnerability reporting.
+
+### Changed
+- The README now covers updating, privacy, uninstalling, and troubleshooting.
+- `brew uninstall --zap` also removes the update logs.
+
 ## [0.1.2] - 2026-12-04
 
 ### Added
