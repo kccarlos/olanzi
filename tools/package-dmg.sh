@@ -12,7 +12,9 @@ if [[ ! "$version" =~ ^[A-Za-z0-9._-]+$ || ! "$architecture" =~ ^[A-Za-z0-9_-]+$
 fi
 output="$root/build/Olanzi-Open-$version-$architecture.dmg"
 work="$(mktemp -d "$root/build/.dmg-XXXXXX")"
-mount_point="$work/mounted"
+# 挂载点放系统临时目录：外置卷（如 /Volumes/Ext）上挂载会被拒绝（Permission denied）。
+mount_root="$(mktemp -d)"
+mount_point="$mount_root/mounted"
 mounted=0
 detach_image() {
     local attempt
@@ -33,7 +35,7 @@ cleanup() {
         echo "Could not unmount $mount_point; temporary files retained at $work." >&2
         exit 1
     fi
-    rm -rf "$work"
+    rm -rf "$work" "$mount_root"
     exit "$status"
 }
 trap cleanup EXIT
@@ -59,7 +61,10 @@ xcrun SetFile -a C "$mount_point"
 detach_image
 hdiutil convert "$work/writable.dmg" -format UDZO -o "$work/Olanzi.dmg"
 swift "$root/tools/set-file-icon.swift" "$work/VolumeIcon.icns" "$work/Olanzi.dmg"
-codesign --force --sign "$signing_identity" --identifier com.github.kccarlos.olanzi-open.dmg "$work/Olanzi.dmg"
+# 非临时签名时加安全时间戳，公证要求。
+dmg_flags=()
+if [[ "$signing_identity" != - ]]; then dmg_flags=(--timestamp); fi
+codesign --force --sign "$signing_identity" ${dmg_flags[@]+"${dmg_flags[@]}"} --identifier com.github.kccarlos.olanzi-open.dmg "$work/Olanzi.dmg"
 codesign --verify --strict "$work/Olanzi.dmg"
 hdiutil verify "$work/Olanzi.dmg"
 

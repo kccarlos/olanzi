@@ -1,0 +1,290 @@
+name: Release
+
+# 推送 vMAJOR.MINOR.PATCH 标签：
+#   build     测试 → Developer ID 签名 → 公证并装订 App → 打包 DMG → 公证并装订 DMG → GitHub Release
+#   homebrew  正式版（非 -rc 预发布）更新 kccarlos/homebrew-tap 的 Casks/olanzi-open.rb
+# 签名材料全部在 1Password 的 github 库；唯一的 GitHub 密钥是 `release` 环境里的
+# OP_SERVICE_ACCOUNT_TOKEN，该环境只允许 v* 标签部署。
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Signed and notarized DMG
+    if: github.repository == 'kccarlos/olanzi'
+    runs-on: ${{ vars.OLANZI_MACOS_RUNNER || 'macos-15' }}
+    environment: release
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      sha256: ${{ steps.dmg.outputs.sha256 }}
+    env:
+      APPLE_TEAM_ID: GV776BZVA8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # v1.2.3 → 1.2.3；v1.2.3-rc.1 → 1.2.3 且标为预发布。
+      - name: Version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.]+)?$ ]] \
+            || { echo "::error::tag must look like v1.2.3 or v1.2.3-rc.1, got '$TAG'"; exit 1; }
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          if [[ -n "${BASH_REMATCH[2]}" ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
+
+      - name: Toolchain
+        run: swift --version
+
+      - name: Native runtime tests
+        run: make test
+
+      - name: Documentation
+        run: make check-docs
+
+      # 1Password 登录偶发失败，最多试三次，间隔 30 秒；值只作为步骤输出传给点名它们的步骤。
+      - name: Secrets from 1Password
+        id: op1
+        continue-on-error: true
+        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5.0.1
+        with:
+          export-env: false
+          version: 2.40.0
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          ASC_API_ISSUER_ID: op://github/app-store-connect-api-key/issuer_id
+          ASC_API_KEY_ID: op://github/app-store-connect-api-key/key_id
+          ASC_API_KEY_P8_BASE64: op://github/app-store-connect-api-key/p8_base64
+          DEVELOPER_ID_P12_BASE64: op://github/apple-developer-id-application/p12_base64
+          DEVELOPER_ID_P12_PASSWORD: op://github/apple-developer-id-application/password
+      - name: Wait before retrying 1Password
+        if: steps.op1.outcome == 'failure'
+        run: sleep 30
+      - name: Secrets from 1Password (attempt 2)
+        id: op2
+        if: steps.op1.outcome == 'failure'
+        continue-on-error: true
+        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5.0.1
+        with:
+          export-env: false
+          version: 2.40.0
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          ASC_API_ISSUER_ID: op://github/app-store-connect-api-key/issuer_id
+          ASC_API_KEY_ID: op://github/app-store-connect-api-key/key_id
+          ASC_API_KEY_P8_BASE64: op://github/app-store-connect-api-key/p8_base64
+          DEVELOPER_ID_P12_BASE64: op://github/apple-developer-id-application/p12_base64
+          DEVELOPER_ID_P12_PASSWORD: op://github/apple-developer-id-application/password
+      - name: Wait before retrying 1Password
+        if: steps.op2.outcome == 'failure'
+        run: sleep 30
+      - name: Secrets from 1Password (attempt 3)
+        id: op3
+        if: steps.op2.outcome == 'failure'
+        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5.0.1
+        with:
+          export-env: false
+          version: 2.40.0
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          ASC_API_ISSUER_ID: op://github/app-store-connect-api-key/issuer_id
+          ASC_API_KEY_ID: op://github/app-store-connect-api-key/key_id
+          ASC_API_KEY_P8_BASE64: op://github/app-store-connect-api-key/p8_base64
+          DEVELOPER_ID_P12_BASE64: op://github/apple-developer-id-application/p12_base64
+          DEVELOPER_ID_P12_PASSWORD: op://github/apple-developer-id-application/password
+
+      - name: Import the Developer ID identity into a temporary keychain
+        env:
+          P12_BASE64: ${{ steps.op1.outputs.DEVELOPER_ID_P12_BASE64 || steps.op2.outputs.DEVELOPER_ID_P12_BASE64 || steps.op3.outputs.DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ steps.op1.outputs.DEVELOPER_ID_P12_PASSWORD || steps.op2.outputs.DEVELOPER_ID_P12_PASSWORD || steps.op3.outputs.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          kc="$RUNNER_TEMP/olanzi-sign.keychain-db"
+          p12="$RUNNER_TEMP/olanzi-sign.p12"
+          kc_pw="$(openssl rand -hex 32)"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$p12"
+          security create-keychain -p "$kc_pw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kc_pw" "$kc"
+          security import "$p12" -k "$kc" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$p12"
+          # 万一 .p12 不含中间证书：Apple 公开的 Developer ID G2 CA。
+          curl -fsSL https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer -o "$RUNNER_TEMP/DeveloperIDG2CA.cer"
+          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$kc" || true
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pw" "$kc" > /dev/null
+          existing="$(security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//')"
+          # shellcheck disable=SC2086 # 每个钥匙串路径一个词
+          security list-keychains -d user -s "$kc" $existing
+          echo "SIGN_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          # 只接受本团队的 Developer ID，用 SHA-1 指定，避免和其他身份混淆。
+          identity="$(security find-identity -v -p codesigning "$kc" \
+            | awk -v team="($APPLE_TEAM_ID)\"" '/"Developer ID Application: / && index($0, team) { print $2; exit }')"
+          [[ -n "$identity" ]] || { echo "::error::no Developer ID Application identity for team $APPLE_TEAM_ID"; exit 1; }
+          echo "OLANZI_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - name: Write the App Store Connect API key
+        env:
+          P8_BASE64: ${{ steps.op1.outputs.ASC_API_KEY_P8_BASE64 || steps.op2.outputs.ASC_API_KEY_P8_BASE64 || steps.op3.outputs.ASC_API_KEY_P8_BASE64 }}
+          KEY_ID: ${{ steps.op1.outputs.ASC_API_KEY_ID || steps.op2.outputs.ASC_API_KEY_ID || steps.op3.outputs.ASC_API_KEY_ID }}
+          ISSUER_ID: ${{ steps.op1.outputs.ASC_API_ISSUER_ID || steps.op2.outputs.ASC_API_ISSUER_ID || steps.op3.outputs.ASC_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/notary"
+          key="$RUNNER_TEMP/notary/AuthKey.p8"
+          printf '%s' "$P8_BASE64" | base64 --decode > "$key"
+          grep -q 'BEGIN PRIVATE KEY' "$key" || { echo "::error::the notary key is not a .p8 private key"; exit 1; }
+          {
+            echo "NOTARY_KEY_PATH=$key"
+            echo "NOTARY_KEY_ID=$KEY_ID"
+            echo "NOTARY_ISSUER_ID=$ISSUER_ID"
+          } >> "$GITHUB_ENV"
+
+      - name: Build and sign the release app
+        env:
+          OLANZI_VERSION: ${{ steps.version.outputs.version }}
+          OLANZI_BUILD: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          ./tools/build-macos.sh --release
+          app="build/Olanzi Open.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dvv "$app" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Timestamp|CodeDirectory)'
+          codesign -dvv "$app" 2>&1 | grep -qx "TeamIdentifier=$APPLE_TEAM_ID"
+          codesign -dvv "$app" 2>&1 | grep -q 'flags=.*runtime'
+
+      # 先公证并装订 App，DMG 里的副本自带票据，离线也能打开；然后再公证 DMG 本身。
+      - name: Notarize and staple the app
+        run: ./tools/notarize.sh "build/Olanzi Open.app"
+
+      - name: Package, notarize and staple the DMG
+        id: dmg
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          ./tools/package-dmg.sh
+          dmg="build/Olanzi-Open-$VERSION-arm64.dmg"
+          [[ -f "$dmg" ]] || { echo "::error::expected $dmg (is the runner arm64?)"; ls build; exit 1; }
+          ./tools/notarize.sh "$dmg"
+          spctl --assess --type open --context context:primary-signature -vv "$dmg" 2>&1 | tee "$RUNNER_TEMP/spctl.txt"
+          grep -q 'source=Notarized Developer ID' "$RUNNER_TEMP/spctl.txt"
+          (cd build && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
+          echo "sha256=$(awk '{print $1}' "$dmg.sha256")" >> "$GITHUB_OUTPUT"
+          echo "dmg=$dmg" >> "$GITHUB_OUTPUT"
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          DMG: ${{ steps.dmg.outputs.dmg }}
+        run: |
+          set -euo pipefail
+          set -- --verify-tag --title "Olanzi Open $VERSION" --generate-notes
+          if [[ "$PRERELEASE" == true ]]; then set -- "$@" --prerelease; fi
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" "$@" "$DMG" "$DMG.sha256"
+
+      - name: Remove the keychain and the API key
+        if: always()
+        run: |
+          if [ -n "${SIGN_KEYCHAIN:-}" ]; then security delete-keychain "$SIGN_KEYCHAIN" || true; fi
+          rm -rf "$RUNNER_TEMP/notary" "$RUNNER_TEMP/olanzi-sign.p12"
+
+  homebrew:
+    name: Homebrew tap
+    needs: build
+    if: needs.build.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Secrets from 1Password
+        id: op1
+        continue-on-error: true
+        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5.0.1
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          HOMEBREW_TAP_TOKEN: op://github/homebrew-tap-token/credential
+      - name: Wait before retrying 1Password
+        if: steps.op1.outcome == 'failure'
+        run: sleep 30
+      - name: Secrets from 1Password (attempt 2)
+        id: op2
+        if: steps.op1.outcome == 'failure'
+        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5.0.1
+        with:
+          export-env: false
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          HOMEBREW_TAP_TOKEN: op://github/homebrew-tap-token/credential
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # 用已发布资产的校验和，而不是构建作业的输出，确认与下载到的一致。
+      - name: Render the cask from the published checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          BUILD_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          asset="Olanzi-Open-$VERSION-arm64.dmg"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$asset" -D "$RUNNER_TEMP/dl"
+          sha="$(sha256sum "$RUNNER_TEMP/dl/$asset" | awk '{print $1}')"
+          [[ "$sha" == "$BUILD_SHA256" ]] || { echo "::error::published DMG checksum differs from the build"; exit 1; }
+          ./tools/render-cask.sh "$VERSION" "$sha" > "$RUNNER_TEMP/olanzi-open.rb"
+          ruby -c "$RUNNER_TEMP/olanzi-open.rb"
+          cat "$RUNNER_TEMP/olanzi-open.rb"
+
+      # 唯一保留凭据的检出：令牌只能写 homebrew-tap 一个仓库，作业结束即删除。
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: kccarlos/homebrew-tap
+          ref: main
+          token: ${{ steps.op1.outputs.HOMEBREW_TAP_TOKEN || steps.op2.outputs.HOMEBREW_TAP_TOKEN }}
+          path: homebrew-tap
+
+      - name: Commit and push the cask
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p homebrew-tap/Casks
+          cp "$RUNNER_TEMP/olanzi-open.rb" homebrew-tap/Casks/olanzi-open.rb
+          cd homebrew-tap
+          git add Casks/olanzi-open.rb
+          if git diff --cached --quiet; then
+            echo "::notice::the cask is already at $VERSION"
+            exit 0
+          fi
+          git diff --cached
+          git -c user.name=kccarlos \
+              -c user.email=110118511+kccarlos@users.noreply.github.com \
+              commit --quiet -m "olanzi-open $VERSION"
+          git push origin HEAD:main
