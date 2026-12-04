@@ -85,7 +85,7 @@ final class MacHIDTransport: DeviceTransport {
         guard opened == kIOReturnSuccess else {
             let detail: String
             switch UInt32(bitPattern: opened) {
-            case 0xE00002E2: detail = "输入监控权限不足，请在系统设置中授权 Olanzi 后重新启动"
+            case 0xE00002E2: detail = "输入监控权限不足，请在系统设置中授权 Olanzi Open 后重新启动"
             case 0xE00002C5: detail = "设备被占用，请关闭 Studio 或其他抓包进程"
             default: detail = "厂商通道打开失败"
             }

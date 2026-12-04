@@ -1,4 +1,4 @@
-# Olanzi
+# Olanzi Open
 
 **Open Ulanzi VibeKey AU-05 Driver —— Make VibeKey your own.**
 
@@ -6,6 +6,9 @@ A native macOS driver for **Ulanzi Vibe Key (AU05)** with a **VIA-style visual
 keymap**. Customize its keys and knob, jump to apps, record macros, and build
 four layers of shortcuts for your workflow.
 
+> Olanzi Open is a community fork of [MrCroxx/olanzi](https://github.com/MrCroxx/olanzi) (MIT),
+> with signed releases and a Homebrew cask. It is not affiliated with or endorsed by Ulanzi.
+>
 > 🌐 [中文](README.zh.md)
 >
 > 📚 [Features](#features) · [Get started](#get-started) · [Development](#development) · [Documentation](#documentation)
@@ -115,11 +118,16 @@ The native app runs on its own, without Python, a browser, or a local server.
 
 ### Install the macOS app
 
-1. Open a successful main-branch run of [Verify](https://github.com/MrCroxx/olanzi/actions/workflows/verify.yml?query=branch%3Amain).
-2. Download **Olanzi-macOS-CI**, extract it, and open the DMG. Check that the
+```bash
+brew install --cask kccarlos/tap/olanzi-open
+```
+
+1. Install with Homebrew as above, or download the signed and notarized DMG from
+   [Releases](https://github.com/kccarlos/olanzi/releases) (Apple silicon).
+2. If you downloaded the DMG, open it. Check that the
    architecture in the DMG filename matches your Mac.
-3. Drag **Olanzi.app** into Applications and open it.
-4. Enable **Input Monitoring** and **Accessibility** for Olanzi when prompted.
+3. Drag **Olanzi Open.app** into Applications and open it.
+4. Enable **Input Monitoring** and **Accessibility** for Olanzi Open when prompted.
 5. Quit Ulanzi Studio or other tools using the device, plug in the receiver,
    and turn on Vibe Key. Choose your actions and click **Save to This Mac**.
 
@@ -150,7 +158,7 @@ Requires a **Swift 6 toolchain** on macOS. From a checkout:
 make dev
 ```
 
-This builds and opens `build/Olanzi.app`. Quit any running copy first to use
+This builds and opens `build/Olanzi Open.app`. Quit any running copy first to use
 the new build. To explore the interface without accessing hardware:
 
 ```bash

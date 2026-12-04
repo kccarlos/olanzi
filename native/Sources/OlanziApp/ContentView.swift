@@ -65,7 +65,7 @@ struct ContentView: View {
                     .background(Palette.surface, in: RoundedRectangle(cornerRadius: 18))
                     .accessibilityHidden(true)
                 VStack(spacing: 10) {
-                    Text(model.l("欢迎使用 Olanzi")).font(.system(size: 30, weight: .semibold))
+                    Text(model.l("欢迎使用 Olanzi Open")).font(.system(size: 30, weight: .semibold))
                     Text(model.l("开启两项系统权限，开始设置你的 Vibe Key。"))
                         .font(.body).foregroundStyle(.secondary)
                 }
@@ -96,11 +96,11 @@ struct ContentView: View {
                     Text(error).font(.callout).foregroundStyle(Palette.accent)
                         .multilineTextAlignment(.center)
                 }
-                Text(model.l("在系统设置中开启 Olanzi，授权后自动进入。"))
+                Text(model.l("在系统设置中开启 Olanzi Open，授权后自动进入。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).lineSpacing(4)
                 HStack(spacing: 6) {
-                    Text(model.l("列表中没有 Olanzi？")).foregroundStyle(.secondary)
+                    Text(model.l("列表中没有 Olanzi Open？")).foregroundStyle(.secondary)
                     Button(model.l("显示 App 位置")) { model.revealApplication() }
                         .buttonStyle(.plain).foregroundStyle(Palette.accent)
                 }.font(.callout)
@@ -653,8 +653,8 @@ struct ContentView: View {
                         Image(systemName: "power").foregroundStyle(.red)
                     }
                     .buttonStyle(OlanziButtonStyle())
-                    .help(model.l("退出 Olanzi"))
-                    .accessibilityLabel(model.l("退出 Olanzi"))
+                    .help(model.l("退出 Olanzi Open"))
+                    .accessibilityLabel(model.l("退出 Olanzi Open"))
                 }
                 if model.applying {
                     ProgressView().controlSize(.small)

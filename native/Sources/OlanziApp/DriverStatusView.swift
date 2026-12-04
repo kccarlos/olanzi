@@ -38,7 +38,7 @@ struct DriverStatusView: View {
                     Image(nsImage: VibeKeyIcon.image).resizable().scaledToFit()
                         .frame(width: 24, height: 24).foregroundStyle(Palette.accent)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Olanzi").font(.headline)
+                        Text("Olanzi Open").font(.headline)
                         Text(model.l("后台设备服务")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -120,8 +120,8 @@ struct DriverStatusView: View {
                         Image(systemName: "power").foregroundStyle(.red)
                     }
                     .buttonStyle(OlanziButtonStyle())
-                    .help(model.l("退出 Olanzi"))
-                    .accessibilityLabel(model.l("退出 Olanzi"))
+                    .help(model.l("退出 Olanzi Open"))
+                    .accessibilityLabel(model.l("退出 Olanzi Open"))
                     Spacer()
                     Button(action: settings) {
                         Image(systemName: "gearshape")

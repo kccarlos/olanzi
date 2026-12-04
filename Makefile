@@ -14,7 +14,7 @@ help:
 
 # 依赖构建成功后再启动，避免编译失败时打开旧产物。
 dev: build
-	open "build/Olanzi.app"
+	open "build/Olanzi Open.app"
 
 build:
 	./tools/build-macos.sh

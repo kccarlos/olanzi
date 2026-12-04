@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         overview.target = self; appMenu.addItem(overview)
         let settings = NSMenuItem(title: model.l("设置…"), action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self; appMenu.addItem(settings); appMenu.addItem(.separator())
-        let quit = NSMenuItem(title: model.l("退出 Olanzi"), action: #selector(quitApp), keyEquivalent: "q"); quit.target = self
+        let quit = NSMenuItem(title: model.l("退出 Olanzi Open"), action: #selector(quitApp), keyEquivalent: "q"); quit.target = self
         appMenu.addItem(quit); appItem.submenu = appMenu; mainMenu.addItem(appItem)
         let editItem = NSMenuItem(title: model.l("编辑"), action: nil, keyEquivalent: ""); let editMenu = NSMenu(title: model.l("编辑"))
         for (title, action, key) in [("撤销", Selector(("undo:")), "z"), ("剪切", #selector(NSText.cut(_:)), "x"), ("复制", #selector(NSText.copy(_:)), "c"), ("粘贴", #selector(NSText.paste(_:)), "v"), ("全选", #selector(NSText.selectAll(_:)), "a")] {
@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
             menuLocale = model.localizer.locale.identifier
             updateMainMenu()
         }
-        window?.title = model.demo ? model.l("Olanzi · 演示") : "Olanzi"
+        window?.title = model.demo ? model.l("Olanzi Open · 演示") : "Olanzi Open"
         updateStatusItem()
     }
     private func updateStatusItem() {
@@ -112,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
                                    batteryPercent: battery?.percentage, charging: battery?.isCharging)
         var summary = model.needsPermissionSetup ? model.l("需要授权") : model.status
         if model.online && !model.demo { summary += " · " + model.batteryText }
-        let tip = "Olanzi · " + summary
+        let tip = "Olanzi Open · " + summary
         if button.toolTip != tip {
             button.toolTip = tip
             button.setAccessibilityLabel(tip)
@@ -198,7 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         if window == nil {
             let created = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 830),
                                    styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-            created.title = model.demo ? model.l("Olanzi · 演示") : "Olanzi"
+            created.title = model.demo ? model.l("Olanzi Open · 演示") : "Olanzi Open"
             created.titlebarAppearsTransparent = true
             created.backgroundColor = NSColor(calibratedWhite: 0.115, alpha: 1)
             created.contentView = NSHostingView(rootView: ContentView(model: model))

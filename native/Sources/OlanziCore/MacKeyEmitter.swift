@@ -24,7 +24,7 @@ public enum MacKeyEmitterError: LocalizedError, Equatable {
 
 /// 由设备工作线程使用；控件的按住状态、重复报文和跨控件引用计数由调用者管理。
 public final class MacKeyEmitter {
-    private static let logger = Logger(subsystem: "com.mrcroxx.olanzi", category: "emitter")
+    private static let logger = Logger(subsystem: "com.github.kccarlos.olanzi-open", category: "emitter")
     private let hardwareFlags: () -> CGEventFlags
     private let physicalFn: (() throws -> Bool)?
     private let physicalModifiers: (() throws -> CGEventFlags)?

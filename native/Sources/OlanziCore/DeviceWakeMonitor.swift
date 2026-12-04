@@ -159,7 +159,7 @@ final class MacDeviceWakeMonitor: DeviceWakeMonitoring {
     private func failure(_ message: String, _ result: IOReturn) -> DeviceProtocolError {
         let detail: String
         switch UInt32(bitPattern: result) {
-        case 0xE00002E2: detail = "输入监控权限不足，请在系统设置中授权 Olanzi 后重新启动"
+        case 0xE00002E2: detail = "输入监控权限不足，请在系统设置中授权 Olanzi Open 后重新启动"
         case 0xE00002C5: detail = "接口被占用，请关闭 Studio 或其他抓包进程"
         default: detail = "请检查接收器连接和输入监控权限"
         }

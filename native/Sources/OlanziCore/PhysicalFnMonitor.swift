@@ -58,7 +58,7 @@ private struct PhysicalFnMonitorError: LocalizedError {
 
 /// 仅由设备工作线程使用；首次读取必须先于本 App 的第一条合成事件。
 final class PhysicalFnMonitor {
-    private let log = Logger(subsystem: "com.mrcroxx.olanzi", category: "physical-fn")
+    private let log = Logger(subsystem: "com.github.kccarlos.olanzi-open", category: "physical-fn")
     private var state = PhysicalModifierState()
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?

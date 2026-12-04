@@ -15,13 +15,13 @@
 "HID 枚举失败" = "HID enumeration failed";
 "Mac Fn 事件源尚未就绪。" = "The Mac Fn event source is not ready.";
 "Mac Fn 桥接不可用：" = "Mac Fn bridging is unavailable: ";
-"Olanzi · 后台设备服务" = "Olanzi · Background Device Service";
-"Olanzi · 演示" = "Olanzi · Demo";
-"Olanzi 后台设备服务" = "Olanzi Background Device Service";
-"Olanzi 需要辅助功能权限。请在系统设置中允许 Olanzi；授权后会自动复查。" = "Olanzi requires Accessibility permission. Allow Olanzi in System Settings; permissions will be checked automatically.";
-"Olanzi 需要输入监控、辅助功能权限。请在系统设置中允许 Olanzi；授权后会自动复查。" = "Olanzi requires Input Monitoring and Accessibility permission. Allow Olanzi in System Settings; permissions will be checked automatically.";
-"Olanzi 需要输入监控与辅助功能权限。请在系统设置中允许 Olanzi；授权后会自动复查。" = "Olanzi requires Input Monitoring and Accessibility permission. Allow Olanzi in System Settings; permissions will be checked automatically.";
-"Olanzi 需要输入监控权限。请在系统设置中允许 Olanzi；授权后会自动复查。" = "Olanzi requires Input Monitoring permission. Allow Olanzi in System Settings; permissions will be checked automatically.";
+"Olanzi Open · 后台设备服务" = "Olanzi Open · Background Device Service";
+"Olanzi Open · 演示" = "Olanzi Open · Demo";
+"Olanzi Open 后台设备服务" = "Olanzi Open Background Device Service";
+"Olanzi Open 需要辅助功能权限。请在系统设置中允许 Olanzi Open；授权后会自动复查。" = "Olanzi Open requires Accessibility permission. Allow Olanzi Open in System Settings; permissions will be checked automatically.";
+"Olanzi Open 需要输入监控、辅助功能权限。请在系统设置中允许 Olanzi Open；授权后会自动复查。" = "Olanzi Open requires Input Monitoring and Accessibility permission. Allow Olanzi Open in System Settings; permissions will be checked automatically.";
+"Olanzi Open 需要输入监控与辅助功能权限。请在系统设置中允许 Olanzi Open；授权后会自动复查。" = "Olanzi Open requires Input Monitoring and Accessibility permission. Allow Olanzi Open in System Settings; permissions will be checked automatically.";
+"Olanzi Open 需要输入监控权限。请在系统设置中允许 Olanzi Open；授权后会自动复查。" = "Olanzi Open requires Input Monitoring permission. Allow Olanzi Open in System Settings; permissions will be checked automatically.";
 "USB 接收器已断开，正在等待重新连接。" = "The USB receiver disconnected. Waiting to reconnect.";
 "Vibe Key 已连接" = "Vibe Key Connected";
 "Vibe Key 输入接口已断开。" = "The Vibe Key input interface disconnected.";
@@ -46,7 +46,7 @@
 "写入未全部完成，部分改动可能已生效。" = "Writing did not complete. Some changes may already have taken effect. ";
 "分配 %@" = "Assign %@";
 "分配给当前动作" = "Assign to selected action";
-"列表中没有 Olanzi？" = "Olanzi not listed?";
+"列表中没有 Olanzi Open？" = "Olanzi Open not listed?";
 "删除配置" = "Delete Profile";
 "刷新状态" = "Refresh Status";
 "剪切" = "Cut";
@@ -69,7 +69,7 @@
 "后台已暂停" = "Background Service Paused";
 "后台运行中 · %@" = "Running in Background · %@";
 "后台运行中" = "Running in Background";
-"在系统设置中开启 Olanzi，授权后自动进入。" = "Enable Olanzi in System Settings to continue.";
+"在系统设置中开启 Olanzi Open，授权后自动进入。" = "Enable Olanzi Open in System Settings to continue.";
 "复制" = "Copy";
 "复杂配置" = "Complex Mapping";
 "如果其他工具占用设备，请先退出 Ulanzi Studio 或抓包程序。" = "If another tool is using the device, quit Ulanzi Studio or the capture tool first.";
@@ -134,7 +134,7 @@
 "无法取得设备工作线程的 run loop。" = "Could not obtain the device worker's run loop.";
 "无法导入%@的设备动作：%@ 当前本机配置和草稿保持不变。" = "Could not import the device action for %@: %@ The local configuration and draft remain unchanged.";
 "无法打开 Fn 输入接口" = "Could not open the Fn input interface";
-"无法打开系统设置。请手动进入“隐私与安全性 → %@”，允许 Olanzi。" = "Could not open System Settings. Go to Privacy & Security → %@ and allow Olanzi.";
+"无法打开系统设置。请手动进入“隐私与安全性 → %@”，允许 Olanzi Open。" = "Could not open System Settings. Go to Privacy & Security → %@ and allow Olanzi.";
 "无法枚举 HID 设备。" = "Could not enumerate HID devices.";
 "无法监听真实 Fn 状态：" = "Could not monitor physical Fn state: ";
 "无法读取本地配置列表，原始数据已备份保留：" = "Could not read the local profile list. The original data was backed up: ";
@@ -161,7 +161,7 @@
 "松开按键以完成录制" = "Release the key to finish recording";
 "检查中" = "Checking";
 "检查权限" = "Check Permissions";
-"欢迎使用 Olanzi" = "Welcome to Olanzi";
+"欢迎使用 Olanzi Open" = "Welcome to Olanzi Open";
 "正在保存…" = "Saving…";
 "正在检查权限…" = "Checking permissions…";
 "正在确认设备状态" = "Checking Device Status";
@@ -222,7 +222,7 @@
 "请先连接设备。" = "Connect the device first.";
 "请只连接一个 Vibe Key 接收器。" = "Connect only one Vibe Key receiver.";
 "请同时按下一个普通按键；Fn 和单独修饰键请从键盘列表中选择。" = "Press a regular key as well. Select Fn or a standalone modifier from the keyboard list.";
-"请在系统设置的输入监控中授权 Olanzi，然后重新打开 App" = "Allow Olanzi under Input Monitoring in System Settings, then reopen the app";
+"请在系统设置的输入监控中授权 Olanzi Open，然后重新打开 App" = "Allow Olanzi Open under Input Monitoring in System Settings, then reopen the app";
 "请连接设备并读取完整键位后再导入。" = "Connect the device and read all its keys before importing.";
 "请选择普通 JSON 配置文件。" = "Select a regular JSON profile file.";
 "请重试。" = "Please try again.";
@@ -234,7 +234,7 @@
 "辅助功能" = "Accessibility";
 "输入接口被占用，请关闭 Studio 或其他抓包程序" = "The input interface is in use. Quit Studio or other capture tools";
 "输入监控" = "Input Monitoring";
-"输入监控权限不足，请在系统设置中授权 Olanzi 后重新启动" = "Input Monitoring permission is missing. Allow Olanzi in System Settings and restart it";
+"输入监控权限不足，请在系统设置中授权 Olanzi Open 后重新启动" = "Input Monitoring permission is missing. Allow Olanzi Open in System Settings and restart it";
 "达到长按时间后保持按住，松开时释放。" = "Hold the action after the long-press threshold, then release it when the control is released.";
 "达到长按时间后短按一次，继续按住不会重复。" = "Tap once at the long-press threshold. Continuing to hold does not repeat it.";
 "达到长按阈值后按住 Fn，物理按键松开时释放。" = "Fn starts holding at the long-press threshold and releases with the physical key.";
@@ -242,7 +242,7 @@
 "还没有保存的配置。" = "No saved profiles yet.";
 "连接帮助" = "Connection Help";
 "连接设备" = "Connect Device";
-"退出 Olanzi" = "Quit Olanzi";
+"退出 Olanzi Open" = "Quit Olanzi Open";
 "逆时针旋转" = "Counterclockwise Rotation";
 "选择修饰键，再点下方按键。" = "Choose modifiers, then select a key below.";
 "部分配置包含不支持的键码或格式，未载入；原始列表已备份保留。" = "Some profiles contain unsupported key codes or formats and were not loaded. The original list was backed up.";
@@ -255,7 +255,7 @@
 "配置必须包含且仅包含六个控件，每个控件只能出现一次。" = "A profile must contain exactly six controls, each appearing once.";
 "配置文件不能超过 32 KB。" = "Profile files must not exceed 32 KB.";
 "配置文件不能超过 32 KiB。" = "Profile files must not exceed 32 KiB.";
-"配置文件无效，请导入 Olanzi 原生应用导出的六键配置。" = "Invalid profile. Import a six-key profile exported by the native Olanzi app.";
+"配置文件无效，请导入 Olanzi Open 原生应用导出的六键配置。" = "Invalid profile. Import a six-key profile exported by the native Olanzi Open app.";
 "配置版本不受支持。" = "This profile version is not supported.";
 "配置路径必须是普通文件。" = "The profile path must be a regular file.";
 "重新录制" = "Record Again";

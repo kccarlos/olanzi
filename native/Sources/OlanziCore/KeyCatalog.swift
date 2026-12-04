@@ -56,7 +56,7 @@ public struct KeyProfile: Codable, Identifiable, Equatable {
     public func validate() throws {
         guard version == 1, codes.count == 6, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               name.count <= 80, codes.allSatisfy({ code in KeyCatalog.options.contains(where: { $0.code == code }) }) else {
-            throw NSError(domain: "Olanzi", code: 1, userInfo: [NSLocalizedDescriptionKey: "配置文件无效，请导入 Olanzi 原生应用导出的六键配置。"])
+            throw NSError(domain: "Olanzi", code: 1, userInfo: [NSLocalizedDescriptionKey: "配置文件无效，请导入 Olanzi Open 原生应用导出的六键配置。"])
         }
     }
 }

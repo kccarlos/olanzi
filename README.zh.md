@@ -1,10 +1,13 @@
-# Olanzi
+# Olanzi Open
 
 **Open Ulanzi VibeKey AU-05 Driver —— Make VibeKey your own.**
 
 为 **Ulanzi Vibe Key（AU05）** 打造的原生 macOS 驱动，提供 **VIA 风格的可视化键位配置**。
 自定义按键与旋钮、一键跳转 App、录制宏，再用四层键位组织你的常用操作。
 
+> Olanzi Open 是 [MrCroxx/olanzi](https://github.com/MrCroxx/olanzi)（MIT）的社区分支，
+> 提供签名发布与 Homebrew cask。本项目与 Ulanzi 无关，也未获其认可。
+>
 > 🌐 [English](README.md)
 >
 > 📚 [功能](#功能) · [开始使用](#开始使用) · [开发](#开发) · [文档](#文档)
@@ -97,11 +100,16 @@
 
 ### 安装 macOS 应用
 
-1. 打开一次成功的 main 分支 [Verify](https://github.com/MrCroxx/olanzi/actions/workflows/verify.yml?query=branch%3Amain) 构建。
-2. 下载 **Olanzi-macOS-CI**，解压后打开 DMG。确认 DMG 文件名中的
+```bash
+brew install --cask kccarlos/tap/olanzi-open
+```
+
+1. 用上面的 Homebrew 命令安装，或从 [Releases](https://github.com/kccarlos/olanzi/releases)
+   下载已签名并公证的 DMG（Apple 芯片）。
+2. 如果下载的是 DMG，打开它。确认 DMG 文件名中的
    架构与你的 Mac 一致。
-3. 将 **Olanzi.app** 拖入 Applications 并打开。
-4. 按提示为 Olanzi 开启 **输入监控** 和 **辅助功能** 权限。
+3. 将 **Olanzi Open.app** 拖入 Applications 并打开。
+4. 按提示为 Olanzi Open 开启 **输入监控** 和 **辅助功能** 权限。
 5. 退出 Ulanzi Studio 等占用设备的工具，插入接收器并开启 Vibe Key。
    选择动作，点击 **保存到本机**。
 
@@ -130,7 +138,7 @@ CI 构建产物保留七天，使用临时签名，未经 Apple 公证。
 make dev
 ```
 
-这会构建并打开 `build/Olanzi.app`。如有旧实例运行，请先退出，
+这会构建并打开 `build/Olanzi Open.app`。如有旧实例运行，请先退出，
 以便启动新版本。不连接硬件也能体验界面：
 
 ```bash

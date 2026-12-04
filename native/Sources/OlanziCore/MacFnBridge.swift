@@ -28,7 +28,7 @@ public enum InputPermission: Equatable, Sendable {
             let hidGranted = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
             // 部分系统上 HID 请求直接返回拒绝，事件监听请求提供同一权限的系统入口。
             let listenGranted = hidGranted || CGRequestListenEventAccess()
-            Logger(subsystem: "com.mrcroxx.olanzi", category: "permissions")
+            Logger(subsystem: "com.github.kccarlos.olanzi-open", category: "permissions")
                 .info("输入监控权限请求：HID=\(hidGranted)，事件监听=\(listenGranted)")
         case .accessibility:
             if !AXIsProcessTrusted() {
@@ -111,7 +111,7 @@ private struct FnFailure: LocalizedError {
 
 /// 标准输入接口与厂商接口分开打开，失败不会关闭厂商通道或停止心跳。
 final class NativeFnBackend: FnBackend {
-    private let inputLog = Logger(subsystem: "com.mrcroxx.olanzi", category: "device-input")
+    private let inputLog = Logger(subsystem: "com.github.kccarlos.olanzi-open", category: "device-input")
     var callbackError: String?
     private var device: IOHIDDevice?
     private var source: CGEventSource?
@@ -122,7 +122,7 @@ final class NativeFnBackend: FnBackend {
     private var onLost: ((String) -> Void)?
     private var scheduled = false
     private static let bufferSize = 64
-    private static let permissionLog = Logger(subsystem: "com.mrcroxx.olanzi", category: "permissions")
+    private static let permissionLog = Logger(subsystem: "com.github.kccarlos.olanzi-open", category: "permissions")
     private static let permissionLogLock = NSLock()
     private static var previousPermissionDiagnostic: String?
     private let checkInput: () -> IOHIDAccessType
@@ -231,7 +231,7 @@ final class NativeFnBackend: FnBackend {
         guard result == kIOReturnSuccess else {
             let detail: String
             switch UInt32(bitPattern: result) {
-            case 0xE00002E2: detail = "请在系统设置的输入监控中授权 Olanzi，然后重新打开 App"
+            case 0xE00002E2: detail = "请在系统设置的输入监控中授权 Olanzi Open，然后重新打开 App"
             case 0xE00002C5: detail = "输入接口被占用，请关闭 Studio 或其他抓包程序"
             default: detail = "无法打开 Fn 输入接口"
             }
@@ -432,7 +432,7 @@ public final class MacFnBridge {
             guard updatePermissions() else {
                 stop()
                 let missing = status.missingPermissions.map(\.title).joined(separator: "、")
-                status.error = "Olanzi 需要\(missing)权限。请在系统设置中允许 Olanzi；授权后会自动复查。"
+                status.error = "Olanzi Open 需要\(missing)权限。请在系统设置中允许 Olanzi Open；授权后会自动复查。"
                 return
             }
             if !opened {

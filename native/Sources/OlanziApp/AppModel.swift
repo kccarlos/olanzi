@@ -292,7 +292,7 @@ final class AppModel: ObservableObject {
         permission.requestAccess()
         refreshPermissions()
         if !NSWorkspace.shared.open(permission.settingsURL) {
-            permissionMessage = Message(source: "无法打开系统设置。请手动进入“隐私与安全性 → %@”，允许 Olanzi。", arguments: [permission.title])
+            permissionMessage = Message(source: "无法打开系统设置。请手动进入“隐私与安全性 → %@”，允许 Olanzi Open。", arguments: [permission.title])
         }
     }
     var layerIDs: [Int] { [0, 1, 2, 3] }

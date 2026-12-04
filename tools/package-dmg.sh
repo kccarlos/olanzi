@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-app="$root/build/Olanzi.app"
+app="$root/build/Olanzi Open.app"
 if [[ $# -ne 0 ]]; then echo "Usage: $0" >&2; exit 2; fi
 codesign --verify --strict "$app"
 version="$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")"
@@ -10,7 +10,7 @@ if [[ ! "$version" =~ ^[A-Za-z0-9._-]+$ || ! "$architecture" =~ ^[A-Za-z0-9_-]+$
     echo "Invalid app version or architecture for DMG filename." >&2
     exit 1
 fi
-output="$root/build/Olanzi-$version-$architecture.dmg"
+output="$root/build/Olanzi-Open-$version-$architecture.dmg"
 work="$(mktemp -d "$root/build/.dmg-XXXXXX")"
 mount_point="$work/mounted"
 mounted=0
@@ -40,7 +40,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 mkdir -p "$work/staging" "$mount_point"
-ditto "$app" "$work/staging/Olanzi.app"
+ditto "$app" "$work/staging/Olanzi Open.app"
 ln -s /Applications "$work/staging/Applications"
 cp "$app/Contents/Resources/AppIcon.icns" "$work/VolumeIcon.icns"
 
@@ -50,7 +50,7 @@ signing_identity=-
 if [[ -f "$work/cert-0" ]]; then
     signing_identity="$(shasum -a 1 "$work/cert-0" | awk '{print $1}')"
 fi
-hdiutil create -volname Olanzi -srcfolder "$work/staging" -format UDRW -fs HFS+ "$work/writable.dmg"
+hdiutil create -volname "Olanzi Open" -srcfolder "$work/staging" -format UDRW -fs HFS+ "$work/writable.dmg"
 # 卷图标必须写入镜像内部，下载或复制 DMG 后仍然保留。
 mounted=1
 hdiutil attach "$work/writable.dmg" -nobrowse -mountpoint "$mount_point" -quiet
@@ -59,15 +59,15 @@ xcrun SetFile -a C "$mount_point"
 detach_image
 hdiutil convert "$work/writable.dmg" -format UDZO -o "$work/Olanzi.dmg"
 swift "$root/tools/set-file-icon.swift" "$work/VolumeIcon.icns" "$work/Olanzi.dmg"
-codesign --force --sign "$signing_identity" --identifier com.mrcroxx.olanzi.dmg "$work/Olanzi.dmg"
+codesign --force --sign "$signing_identity" --identifier com.github.kccarlos.olanzi-open.dmg "$work/Olanzi.dmg"
 codesign --verify --strict "$work/Olanzi.dmg"
 hdiutil verify "$work/Olanzi.dmg"
 
 # 用实际挂载后的文件验证签名、内容与安装入口，验证成功才替换上次产物。
 mounted=1
 hdiutil attach "$work/Olanzi.dmg" -readonly -nobrowse -mountpoint "$mount_point" -quiet
-codesign --verify --strict "$mount_point/Olanzi.app"
-diff -qr "$app" "$mount_point/Olanzi.app"
+codesign --verify --strict "$mount_point/Olanzi Open.app"
+diff -qr "$app" "$mount_point/Olanzi Open.app"
 [[ -L "$mount_point/Applications" && "$(readlink "$mount_point/Applications")" == /Applications ]]
 cmp "$work/VolumeIcon.icns" "$mount_point/.VolumeIcon.icns"
 [[ "$(xcrun GetFileInfo -a "$mount_point")" == *C* ]]
@@ -75,4 +75,4 @@ cmp "$work/VolumeIcon.icns" "$mount_point/.VolumeIcon.icns"
 detach_image
 mv -f "$work/Olanzi.dmg" "$output"
 echo "DMG: $output"
-echo "Install: open the DMG and drag Olanzi into Applications."
+echo "Install: open the DMG and drag Olanzi Open into Applications."

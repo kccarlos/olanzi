@@ -16,7 +16,7 @@ Olanzi 的主应用是原生 macOS 菜单栏 App。键位配置使用完整 Swif
 | `native/Sources/OlanziCore/` | TEA 帧处理、IOKit 传输、设备状态、CoreGraphics Fn 事件、专用后台线程 |
 | `native/Sources/OlanziApp/` | SwiftUI 键位窗口、应用状态、AppKit 菜单栏 |
 | `native/Tests/` | 原生核心回归测试 |
-| `tools/build-macos.sh` | 构建打包 `build/Olanzi.app`，默认 debug |
+| `tools/build-macos.sh` | 构建打包 `build/Olanzi Open.app`，默认 debug |
 | 旧 Python 与 `web/` 源码 | 保留的原型与研究工具，不是原生 App 的运行时 |
 
 ## 2. 构建与启动
@@ -27,9 +27,9 @@ Olanzi 的主应用是原生 macOS 菜单栏 App。键位配置使用完整 Swif
 make dev
 ```
 
-`make dev` 编译并打开 `build/Olanzi.app` 下的 Debug 应用包。打开应用包即可使用原生窗口与菜单栏；这条启动路径不包含 Python daemon 命令或浏览器 URL。
+`make dev` 编译并打开 `build/Olanzi Open.app` 下的 Debug 应用包。打开应用包即可使用原生窗口与菜单栏；这条启动路径不包含 Python daemon 命令或浏览器 URL。
 
-其他入口：`make build` 只编译 Debug，`make release` 编译、签名 Release 并打包 DMG，不启动应用，`make test` 运行 Swift 测试，`make check-docs` 校验双语文档。两种构建共用 `build/Olanzi.app` 输出路径。若 Olanzi 已在运行，先从菜单栏退出再执行 `make dev`，确保启动新编译的版本；`open` 不会重启已有进程。
+其他入口：`make build` 只编译 Debug，`make release` 编译、签名 Release 并打包 DMG，不启动应用，`make test` 运行 Swift 测试，`make check-docs` 校验双语文档。两种构建共用 `build/Olanzi Open.app` 输出路径。若 Olanzi 已在运行，先从菜单栏退出再执行 `make dev`，确保启动新编译的版本；`open` 不会重启已有进程。
 
 构建默认使用 Keychain 中唯一有效的代码签名身份。有多个时需显式选择；没有时会警告并退回临时签名。Debug 和 Release 应沿用同一身份，让重新编译后的签名要求保持稳定。本地自签名证书适合本地开发，不等于 Apple Developer 分发证书或公证。
 
@@ -49,7 +49,7 @@ make dmg
 make release OLANZI_SIGNING_IDENTITY="Digger Local Signing"
 ```
 
-产物为 `build/Olanzi.app` 和 `build/Olanzi-<version>-<arch>.dmg`（目前 Apple Silicon 上为 `Olanzi-0.1.0-arm64.dmg`）。架构从编译后的可执行文件获取，不会自动生成通用二进制。DMG 内含应用与 Applications 快捷入口。打开后，将 Olanzi 拖入 Applications，再启动安装后的副本。替换前请退出正在运行的副本。
+产物为 `build/Olanzi Open.app` 和 `build/Olanzi-<version>-<arch>.dmg`（目前 Apple Silicon 上为 `Olanzi-0.1.0-arm64.dmg`）。架构从编译后的可执行文件获取，不会自动生成通用二进制。DMG 内含应用与 Applications 快捷入口。打开后，将 Olanzi 拖入 Applications，再启动安装后的副本。替换前请退出正在运行的副本。
 
 `tools/package-dmg.sh` 打包已有应用；通常应使用 `make release`，保证先重新构建。打包会用 App 的证书签名 DMG，校验映像校验和、只读挂载并检查包内应用签名与文件内容、检查 Applications 链接，卸载后才输出最终产物。临时文件自动清理；若卸载失败，则保留供恢复使用。不导出私钥。本地证书签名不等于 Apple 公证。
 
@@ -157,17 +157,17 @@ Fn 仍是修饰键类别里的普通键名，选择并应用即可，没有独�
 
 在“系统设置 → 隐私与安全性”里，给 **Olanzi App** 同时授予输入监控与辅助功能权限。这是原生应用包的权限，不是旧终端进程的授权步骤。非演示模式缺少任一权限时，只显示 App 主窗口内部的权限欢迎页，通过替换窗口内容实现，不另开弹窗、窗口或 sheet，也不进入配置工作区或设置界面，也不堆叠初始化错误与页底错误栏。欢迎页提供输入监控、辅助功能两项授权引导、对应系统设置按钮及 App 位置入口；权限提示与本机配置是否初始化、设备是否在线独立。两项权限都就绪后自动进入工作区；撤销权限后返回欢迎页。演示模式不受此门控影响。欢迎页门控相关自动回归、构建与真实界面验证已通过：单个 Olanzi 主窗口内显示欢迎正文、两项权限状态及设置和 App 位置入口，没有配置导航、初始化错误、保存页底栏或额外弹窗。点击先在应用主线程直接请求所选权限，再打开对应系统设置；请求不再等待设备线程或连接。输入监控先使用 HID 请求接口，仍未获准时再调用事件监听请求作为后备。一次请求一项权限，不增加单独的 Fn 功能面板。系统策略和已有拒绝记录仍可能阻止再次弹框；打开设置页本身不能证明应用已加入列表。App 每秒无弹框检查一次权限，不依赖返回或激活窗口，也不等待设备工作线程。界面单独保存轮询结果，避免较旧设备快照覆盖新权限状态；变化后自动切换欢迎页与工作区，并通知设备服务复查。停止应用时取消定时器，演示模式不轮询。若系统设置已开启但运行进程仍报告不可用，请先核对获授权的 App 副本与路径；不能仅凭设置开关宣称当前进程已获准。普通键和 Fn 的转发均受此权限状态约束；有设备映射不代表权限已就绪或转发已成功运行。
 
-设置列表没有 Olanzi 时，点击 + 添加。欢迎页或“设置 → 连接帮助”中的“显示 App 位置”按钮会在 Finder 中选中当前运行的应用包。请给这个副本授权，并保持路径固定，例如仓库的 `build/Olanzi.app` 或 `~/Applications/Olanzi.app`。后续构建沿用同一签名证书和应用标识。从临时签名切换为证书签名会改变签名要求，因此原有权限可能需要移除后重新授予一次。稳定签名不会自动授予权限。[CONFIRMED] 本次本机构建已用 `codesign` 核实为钥匙串中唯一的 Apple Development 身份签名，应用标识为 `com.mrcroxx.olanzi`，未使用临时签名；权限不足仍须由用户在系统设置中授予。
+设置列表没有 Olanzi 时，点击 + 添加。欢迎页或“设置 → 连接帮助”中的“显示 App 位置”按钮会在 Finder 中选中当前运行的应用包。请给这个副本授权，并保持路径固定，例如仓库的 `build/Olanzi Open.app` 或 `~/Applications/Olanzi Open.app`。后续构建沿用同一签名证书和应用标识。从临时签名切换为证书签名会改变签名要求，因此原有权限可能需要移除后重新授予一次。稳定签名不会自动授予权限。[CONFIRMED] 本次本机构建已用 `codesign` 核实为钥匙串中唯一的 Apple Development 身份签名，应用标识为 `com.mrcroxx.olanzi`，未使用临时签名；权限不足仍须由用户在系统设置中授予。Olanzi Open 分支使用应用标识 `com.github.kccarlos.olanzi-open`，因此授予上游 `com.mrcroxx.olanzi` 构建的权限不会继承，需要重新授予一次。
 
 输入监控先读取 `CGPreflightListenEventAccess()`；若为假，再尝试创建 session 层、listen-only、仅包含 key-down/key-up 的短暂事件 tap，以验证当前进程的键盘监听能力。探针须同时有效且已启用，并立即 invalidate、释放，不加入 run loop，不收集键盘内容。`IOHIDCheckAccess()` 与事件合成预检保留作诊断；辅助功能每次独立读取 `AXIsProcessTrusted()`，不再被其他预检结果短路。日志包含 `ListenProbe`，区分实际探针结果与未执行。界面据此显示当前监听能力“已就绪”，不等于读取系统设置中的单独开关，也不证明权限 API 的缓存机制。此前 §9.5/§9.6 的仅预检判定和有条件 AX 检查已由新方案替代；原位证据及验证边界见 [05 §9.7](05-verification-log.zh.md#97-预检拒绝时验证实际键盘监听能力)。
 
 从旧临时签名版本迁移后，如残留拒绝记录，先退出 Olanzi，再只重置它受影响的权限，重新启动已安装副本并点击权限按钮。这会移除这些项目的已有授权，需要重新允许。应用不会自动执行这些重置命令。
 
 ```bash
-tccutil reset Accessibility com.mrcroxx.olanzi
-tccutil reset PostEvent com.mrcroxx.olanzi
-tccutil reset ListenEvent com.mrcroxx.olanzi
-open /Applications/Olanzi.app
+tccutil reset Accessibility com.github.kccarlos.olanzi-open
+tccutil reset PostEvent com.github.kccarlos.olanzi-open
+tccutil reset ListenEvent com.github.kccarlos.olanzi-open
+open "/Applications/Olanzi Open.app"
 ```
 
 
@@ -179,7 +179,7 @@ Fn 转换不是固件原生 Fn 命令；协议或模拟事件测试均不能证�
 
 需要持续按住 Fn 时，把单击映射为 Fn、选择保持按住并关闭可选手势，按住状态持续至松开；长按映射为 Fn 且选择保持按住时，超过阈值后开始保持，松开时结束；短按一次在阈值处发送一次 Fn 脉冲，连按则发送指定次数的 Fn 脉冲；两者都不会因持续按住而重复整组。单击 Fn 与其他手势并存、或双击映射为 Fn 时，手势判定后按所选输出模式执行一次或多次脉冲，此时单击保持按住转为一次脉冲，界面会解释这一区别。这些是运行时动作语义，不能证明输入法的实际响应。
 
-本机诊断使用 `com.mrcroxx.olanzi` 日志子系统的 `device-input` 类别。排查时先区分厂商帧、解码后的物理控件按下/松开、已保存本机动作和主机事件发送；没有标准输入回调本身不能再当作设备没有按键的证据。六控件事件及 Enter / Fn 的验证摘录见[厂商按键路由记录](evidence/2026-09-21-vendor-key-routing.log)。六控件采集确认索引与按下/松开形状；该历史样本还确认了 Enter 与顶部 Fn 的现场系统效果。后续 [F13 验证日志](evidence/2026-09-22-f13-hotkey.log) 记录了旋钮触发 Raycast 脚本及用户对输入框聚焦的确认。“待应用”草稿不是生效配置，测试前须保存到本机并等待激活。
+本机诊断使用 `com.github.kccarlos.olanzi-open` 日志子系统的 `device-input` 类别。排查时先区分厂商帧、解码后的物理控件按下/松开、已保存本机动作和主机事件发送；没有标准输入回调本身不能再当作设备没有按键的证据。六控件事件及 Enter / Fn 的验证摘录见[厂商按键路由记录](evidence/2026-09-21-vendor-key-routing.log)。六控件采集确认索引与按下/松开形状；该历史样本还确认了 Enter 与顶部 Fn 的现场系统效果。后续 [F13 验证日志](evidence/2026-09-22-f13-hotkey.log) 记录了旋钮触发 Raycast 脚本及用户对输入框聚焦的确认。“待应用”草稿不是生效配置，测试前须保存到本机并等待激活。
 
 ## 6. 旧工具与迁移边界
 

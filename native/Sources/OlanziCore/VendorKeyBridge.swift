@@ -19,7 +19,7 @@ final class VendorKeyBridge {
     private let prepare: () throws -> Void
     private let emit: ([KeyEntry], Bool, CGEventFlags) throws -> Void
     private let now: () -> TimeInterval
-    private let log = Logger(subsystem: "com.mrcroxx.olanzi", category: "device-input")
+    private let log = Logger(subsystem: "com.github.kccarlos.olanzi-open", category: "device-input")
 
     convenience init() {
         let access = NativeFnBackend()
