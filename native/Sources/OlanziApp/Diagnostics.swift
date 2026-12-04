@@ -7,7 +7,7 @@ enum Diagnostics {
     static let subsystem = "com.github.kccarlos.olanzi-open"
 
     static func report(appVersion: String, build: String, system: String, bundlePath: String,
-                       device: DeviceSnapshot, logs: [String]) -> String {
+                       device: DeviceSnapshot, logs: [String], crashes: [String] = []) -> String {
         func permission(_ value: Bool?) -> String { value == true ? "granted" : value == false ? "missing" : "unknown" }
         var lines = [
             "Olanzi Open \(appVersion) (\(build)) · \(system)",
@@ -29,6 +29,8 @@ enum Diagnostics {
                                ("Input error", device.fn.error), ("Usage error", device.usageError)] {
             if let value { lines.append("\(label): \(value)") }
         }
+        lines.append("")
+        lines.append(crashes.isEmpty ? "Recent crashes: none reported" : "Recent crashes:\n" + crashes.joined(separator: "\n"))
         lines.append("")
         lines.append("Recent log (last 10 minutes):")
         lines.append(contentsOf: logs.isEmpty ? ["(no recent log entries)"] : logs)
@@ -58,7 +60,8 @@ enum Diagnostics {
     @MainActor static func copy(device: DeviceSnapshot) {
         let text = report(appVersion: AppLinks.appVersion, build: AppLinks.appBuild,
                           system: "macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
-                          bundlePath: Bundle.main.bundlePath, device: device, logs: recentLogLines())
+                          bundlePath: Bundle.main.bundlePath, device: device, logs: recentLogLines(),
+                          crashes: CrashLog().recent)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
     }

@@ -28,7 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
     private var shownStatus: MenuBarStatus?
     private var modelObserver: AnyCancellable?
 
+    private var crashReporter: CrashReporter?
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 已有一份在运行：交给它并退出，此时尚未打开设备或注册任何东西。
+        if SingleInstance.yieldIfAlreadyRunning(demo: CommandLine.arguments.contains("--demo")) { exit(0) }
+        crashReporter = CrashReporter()
         NSApp.setActivationPolicy(.accessory)
         // 菜单栏弹窗打开时 app 处于活跃状态，仍要显示低电量横幅。
         UNUserNotificationCenter.current().delegate = self
