@@ -219,7 +219,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         }
         window?.makeKeyAndOrderFront(nil)
         applyActivationPolicy()
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
     }
     /// 按设置与窗口可见性切换 Dock 图标；切换后若窗口仍在，重新激活让它留在最前。
     private func applyActivationPolicy() {
@@ -228,7 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPo
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
         if visible {
-            NSApp.activate(ignoringOtherApps: true)
+            NSApp.activate()
             window?.makeKeyAndOrderFront(nil)
         }
     }
