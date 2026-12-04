@@ -123,6 +123,9 @@ struct DriverStatusView: View {
                     .help(model.l("退出 Olanzi Open"))
                     .accessibilityLabel(model.l("退出 Olanzi Open"))
                     Spacer()
+                    Link(model.l("报告问题"), destination: AppLinks.reportIssueURL())
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
                     Button(action: settings) {
                         Image(systemName: "gearshape")
                     }

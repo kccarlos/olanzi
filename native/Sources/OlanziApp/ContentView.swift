@@ -49,6 +49,12 @@ struct ContentView: View {
             LoginItemSettingsView(model: model)
             deviceSettings
             profiles
+            HStack(spacing: 14) {
+                Text("Olanzi Open \(AppLinks.appVersion)").foregroundStyle(.secondary)
+                Spacer()
+                Link(model.l("报告问题"), destination: AppLinks.reportIssueURL())
+                Link("GitHub", destination: AppLinks.repository)
+            }.font(.callout)
         }
     }
     private var permissionWelcome: some View {
